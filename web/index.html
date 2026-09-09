@@ -57,6 +57,15 @@
       </label>
       <input id="opacity-slider" type="range" min="0" max="100" value="45" step="5">
 
+      <div class="overlay-control">
+        <label class="toggle-label" for="seamarks-toggle">
+          <input id="seamarks-toggle" type="checkbox" checked aria-describedby="seamarks-info">
+          <span>Seamarks</span>
+        </label>
+        <span class="distance-detail">Online</span>
+      </div>
+      <p id="seamarks-status" class="status-message warning" role="status" aria-live="polite" hidden></p>
+
       <div class="view-buttons" aria-label="Map views">
         <button id="view-adriatic" type="button">Full Adriatic</button>
         <button id="view-dalmatia" type="button">Dalmatia</button>
@@ -69,6 +78,7 @@
       <details class="map-info">
         <summary>Data and accuracy</summary>
         <p id="data-summary">Loading generation metadata…</p>
+        <p id="seamarks-info">OpenSeaMap seamarks require internet access. Symbols are informational, may be incomplete, and do not affect the coastal-distance calculation.</p>
         <p>The distance presets match bands used by Croatian navigation-area rules. This visualization does not determine legal eligibility.</p>
         <p>
           <a href="/data/NOTICE.md" target="_blank" rel="noopener">Data license notice</a>

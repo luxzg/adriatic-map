@@ -5,6 +5,15 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-09-09 — OpenSeaMap visual seamarks 0.3.0
+
+- Added the approved default-enabled Seamarks toggle using the existing Leaflet UI.
+- Kept symbols independent of generated land-distance geometry and inspection, with
+  non-interactive layer ordering, source/license attribution, and online/error notices.
+- Added automated default/toggle/ordering/error-isolation and HTML/CSP coverage.
+- Passed the full test suite and both release builds; smoke-tested the embedded
+  Linux binary on a free port. No browser or Windows runtime was available locally.
+
 ### 2026-09-09 — Review corrections 0.2.2
 
 - Addressed the four code/documentation review findings: failed distance state, stale
@@ -128,8 +137,9 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Deliberately not planned
 
-- A separate rock/seamark layer, because the accepted coastline polygons already
-  provide the intended land definition and mixed hazard semantics add complexity.
+- Separate rock/seamark extraction for distance calculations, because the accepted
+  coastline polygons already provide the intended land definition. The subsequently
+  approved 0.3.0 seamark display layer is not an additional distance source.
 - Offline basemap packaging, because normal viewport-only OSM tile access meets the
   intended connected local use without a large tile archive. Internet access remains
   required for the OSM background map.

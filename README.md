@@ -11,10 +11,10 @@ geographic data.
 
 ## Status
 
-Version 0.2.2 provides five precomputed distance overlays, user-selectable overlay
-color, and an opt-in point inspector. It fixes distance-switching state, geographic
-edge clipping, and topology-safe GeoJSON rounding. The default color remains
-`#0e0af5`. See
+Version 0.3.0 adds an online OpenSeaMap Seamarks layer, enabled by default with an
+independent toggle. It retains the five precomputed distance overlays, color controls,
+opt-in inspector, and the 0.2.2 state/geometry corrections. The default overlay color
+remains `#0e0af5`. See
 [PROJECT_OUTLINE.md](PROJECT_OUTLINE.md) for the v1 scope and [docs/DATA.md](docs/DATA.md)
 for the exact data method and limitations.
 
@@ -22,6 +22,7 @@ for the exact data method and limitations.
 
 - Interactive Adriatic map with pan and zoom.
 - Precomputed, merged 1/3/6/12/20 NM coastal-distance overlays.
+- Online OpenSeaMap seamarks above the distance zones, enabled on every page load.
 - Distance selection plus overlay visibility, opacity, color-picker, and hex controls.
 - Point inspection that is off by default and reports an approximate precomputed
   distance band only when enabled.
@@ -40,7 +41,10 @@ The land source is the OSM-derived coastline polygon dataset published at
 [osmdata.openstreetmap.de](https://osmdata.openstreetmap.de/data/land-polygons.html).
 OpenStreetMap data is © OpenStreetMap contributors and licensed under the
 [ODbL 1.0](https://www.openstreetmap.org/copyright). A normal interactive OSM
-basemap is used for v1 and retains visible attribution.
+basemap retains visible attribution. The separate OpenSeaMap seamark tiles carry
+OpenSeaMap attribution and a CC BY-SA 2.0 license link, as specified by its
+[licensing FAQ](https://openseamap.org/index.php?L=1&id=faq). These symbols do not
+change the coastline or the distance calculations.
 
 The application code and original project content are licensed under
 [GPL-3.0-or-later](LICENSE). OSM inputs and generated OSM-derived data remain governed
@@ -62,10 +66,12 @@ loopback port, for example `./scripts/run.sh -listen 127.0.0.1:9000`. Port `0` a
 the operating system to choose a free port and the application prints and opens the
 resulting URL. Stop it with Ctrl+C.
 
-An internet connection is required to display the OpenStreetMap background map. The
-application and coastal-distance overlays are embedded locally, but without internet
-access the OSM background will show missing/blank tiles. Offline basemap packaging is
-not supported or planned.
+An internet connection is required for the OpenStreetMap background and OpenSeaMap
+seamarks. The application and coastal-distance overlays are embedded locally; without
+internet access the background may show blank tiles and seamarks may be missing.
+The Seamarks checkbox hides/shows only the symbols, not the blue zones. A tile-load
+warning does not disable local controls; toggle Seamarks off/on to retry after
+connectivity returns. Offline tile packaging is not supported or planned.
 
 ## Build and test
 
@@ -96,8 +102,8 @@ On Windows PowerShell with Go installed:
 
 Release binaries contain the UI and all five overlay datasets and require no database
 or Python.
-The basemap requires internet access. Planning and deeper setup are documented in
-[PROJECT_SETUP.md](PROJECT_SETUP.md).
+The basemap and seamarks require internet access. Planning and deeper setup are
+documented in [PROJECT_SETUP.md](PROJECT_SETUP.md).
 
 ## Regenerate geographic data
 
@@ -157,8 +163,9 @@ against the new selection. While a zone loads, the previous zone remains visible
 with its previous badge and metadata, and inspection is paused. If loading fails,
 the selector returns to the last successfully loaded zone and an error is shown.
 
-OpenSeaMap was assessed as a possible visual seamark overlay, but is not integrated.
-See [the assessment](docs/DATA.md#openseamap-assessment) for its usefulness and limits.
+OpenSeaMap supplies a nautical-symbol overlay, not certified navigation data or an
+independent coastline source. See [the assessment](docs/DATA.md#openseamap-assessment)
+for its usefulness and limits.
 
 ## AI assistance
 

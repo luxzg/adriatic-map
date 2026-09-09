@@ -32,9 +32,9 @@ override these files.
 The planning gate was cleared by the user on 2026-08-22. Use a tiny Go server with an
 embedded Leaflet UI and reviewed generated data, plus a maintainer-only Python/GDAL
 GIS tool. The supported precomputed choices are exactly `1/3/6/12/20 NM`, with 6 NM
-as the default. Use normal viewport-only online OSM basemap tiles, keep
-coastline-derived land authoritative, and keep raw downloads and intermediates out of
-Git.
+as the default. Use normal viewport-only online OSM basemap and OpenSeaMap seamark
+tiles, keep coastline-derived land authoritative, and keep raw downloads and
+intermediates out of Git.
 
 The overlay color is user-selectable, with `#0e0af5` as the default. Point inspection
 must be an explicit toggle, off by default; it reports only the precomputed distance
@@ -43,13 +43,13 @@ legal determination. The distance choices correspond to bands used in current
 Croatian navigation-area rules, but vessel documents, qualifications, additional
 restrictions, and official current sources remain authoritative.
 
-Do not add a separate rock layer, offline basemap, multiple detail levels/vector tiles,
-dynamic data updates, or a database unless the user explicitly reverses the current
-decision. The accepted coastline overlay is adequate and the project must stay simple.
+Do not add a separate rock-distance source, offline basemap, multiple detail levels,
+vector tiles, dynamic data updates, or a database unless the user explicitly reverses
+the current decision. The accepted coastline overlay is adequate and the project must stay simple.
 Do not reopen these as routine suggestions. The embedded application and overlays work
-locally, but the OSM background map requires internet access and may show blank tiles
-when offline. Point inspection remains a precomputed-band membership check; do not add
-exact on-click distance calculation.
+locally, but the OSM background and OpenSeaMap seamarks require internet access and
+may show missing tiles when offline. Point inspection remains a precomputed-band
+membership check; do not add exact on-click distance calculation.
 
 ## Public-repository and data safety
 
@@ -135,14 +135,19 @@ Current application commands:
 
 ## OpenSeaMap assessment
 
-The user approved a display-only OpenSeaMap seamark overlay on 2026-09-09, to be
-implemented in a separate pass after the 0.2.2 corrections. It must be enabled by
-default with an on/off toggle. This does not reverse the no-rock-extraction decision.
+The user approved a display-only OpenSeaMap seamark overlay on 2026-09-09, implemented
+in 0.3.0 after the 0.2.2 corrections. It must be enabled on every page load with an
+on/off toggle. This does not reverse the no-rock-extraction decision. Keep its pane
+above the coastal zones and below inspection markers, with pointer events disabled.
 The visual layer must remain separate from land-distance calculations and retain
-its provider attribution, online requirement, and navigation disclaimer.
+its provider attribution, online requirement, and navigation disclaimer. Keep the CSP
+limited to the actual tile host; do not allow remote scripts or broad HTTPS wildcards.
 
 ## Project observations
 
+- The 0.3.0 seamark pass passed the full automated suite and Linux runtime smoke test;
+  both platform binaries were rebuilt. Its rendered-browser/mobile appearance and
+  Windows runtime remain unverified by an actual browser/Windows test in this session.
 - The 0.2.2 correction pass regenerated all five overlays on 2026-09-09 in 7m 49s,
   with 1,353 source classifications and zero mismatches, using the same raw archive.
   New output statistics and tool versions are in `docs/DATA.md` and metadata.

@@ -152,9 +152,10 @@ part of the land-polygon source. Other OSM tags are semantically mixed: `natural
 is often a point for attached exposed rock, while seamark rock tags can describe dry,
 awash, or submerged hazards. Counting every such object as land would be incorrect.
 
-The accepted coastline geometry already gives the intended result, so a separate rock
-or seamark layer is deliberately not planned. If that decision is ever reversed, it
-must use an explicit allow-list proving features are exposed above the relevant water
+The accepted coastline geometry already gives the intended result, so separate rock
+or seamark extraction for distance calculations is deliberately not planned. The
+0.3.0 visual seamark layer below does not change that decision. If extraction is ever
+approved, it must use an explicit allow-list proving features are exposed above the relevant water
 level, preserve source IDs/tags for audit, and never silently combine submerged or
 ambiguous hazards into the land layer. Runtime Overpass queries remain out of scope.
 
@@ -168,20 +169,22 @@ the application.
 
 ## OpenSeaMap assessment
 
-Assessed on 2026-09-09 at the user's request. The user subsequently approved a
-separate implementation pass after 0.2.2, enabled by default with an on/off toggle;
-it is not yet integrated in 0.2.2. The proposed addition is a display-only seamark
-tile layer above the distance overlay. It would show nautical symbols such as buoys,
+Assessed and approved on 2026-09-09, then implemented in version 0.3.0 after the
+0.2.2 correction pass. Seamarks is enabled on every page load with an independent
+on/off toggle. It is a display-only tile layer above the distance overlay and below
+inspection markers. It shows mapped nautical symbols such as buoys,
 beacons, and lights without changing the five precomputed distances or adding runtime
 GIS processing. OpenSeaMap documents its standard composition as an OSM basemap plus
 seamarks and a coordinate grid. [Project integration guide](https://wiki.openseamap.org/wiki/QGIS).
 
 The documented HTTPS XYZ seamark endpoint is
-`https://t1.openseamap.org/seamark/{z}/{x}/{y}.png`. Use the existing
-Leaflet renderer, a separate non-interactive pane above the blue zone, an English
-toggle, and a narrowly extended image CSP. Retain viewport-only requests and browser
-caching; do not add downloads or prefetching. This is an integration proposal, not
-a verified service-availability guarantee. A detailed seamark-service quota/SLA was
+`https://t1.openseamap.org/seamark/{z}/{x}/{y}.png`. The integration uses the existing
+Leaflet renderer, a separate non-interactive pane, an English toggle, and a narrowly
+extended image CSP. It requests current-viewport tiles after movement settles and
+uses browser caching, without downloads or prefetching. Native tile requests stop at
+zoom 18; Leaflet scales those tiles at the application's maximum zoom 19.
+A representative HTTPS tile request returned HTTP 200 with `image/png` on 2026-09-09;
+this is not a service-availability guarantee. A detailed seamark-service quota/SLA was
 not identified in the reviewed project documentation.
 
 OpenSeaMap uses the OSM database, so its basic coastline is not an independent,
@@ -194,8 +197,9 @@ have not been assessed here. [OpenSeaMap FAQ](https://openseamap.org/index.php?L
 
 The FAQ identifies OSM/OpenSeaMap database content as ODbL and chart tiles as
 CC BY-SA 2.0. Any integration must retain the relevant OSM/OpenSeaMap attribution
-and tile-license link, separately from the application's GPL license. It would
-require internet access and should fail without affecting the local distance data.
+and tile-license link, separately from the application's GPL license. The layer
+requires internet access; tile failures show a warning without disabling local
+distance controls. Toggle Seamarks off/on to retry after connectivity returns.
 OpenSeaMap explicitly says it cannot replace official nautical charts; our existing
 informational-use disclaimer must remain. [Licensing FAQ](https://openseamap.org/index.php?L=1&id=faq),
 [official-chart warning](https://www.openseamap.org/index.php?L=1&id=imprint).

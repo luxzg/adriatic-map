@@ -23,6 +23,8 @@ bordering country, with a safety margin beyond the display extent.
 5. Serve a small Leaflet UI and reviewed generated data from one Go executable.
 6. Request normal basemap tiles only for the user's current viewport; never prefetch
    or bulk-download OSM's standard tiles.
+7. Display the approved online OpenSeaMap seamarks as an independent visual layer,
+   enabled by default with a toggle. Never use its symbols as distance sources.
 
 Why this direction: the Go runtime can be a single Linux/Windows binary and the GIS
 stack remains a maintainer-only build dependency. A purely static app is smaller in
@@ -42,6 +44,7 @@ acceptance gate. EPSG:3857 is not used for the distance calculation.
   band, and selected-zone membership; disabled by default.
 - User-selectable fill and outline color with `#0e0af5` as the default.
 - Visible OSM attribution, data/source information, and navigation disclaimer.
+- Default-enabled OpenSeaMap seamarks with separate attribution and online notice.
 - Responsive desktop and basic tablet/mobile layout.
 - Reproducible data-generation inputs, parameters, tests, and metadata.
 - Linux and Windows build/start documentation.
@@ -51,9 +54,9 @@ acceptance gate. EPSG:3857 is not used for the distance calculation.
 - Additional rock/seamark extraction: the accepted coastline polygons already provide
   a clear and useful land definition; ambiguous rock semantics add complexity without
   a current need.
-- Offline basemap packages: the application intentionally requests ordinary OSM tiles
+- Offline basemap packages: the application requests ordinary OSM and seamark tiles
   for the visible viewport and does not ship or bulk-download a separate tile archive;
-  internet access is therefore required for the background map.
+  internet access is therefore required for the background map and seamarks.
 - Multiple detail levels or vector tiles: the five compact GeoJSON files perform well
   enough without another data format or selection system.
 - Dynamic source updates or a database: the Adriatic coastline is sufficiently stable

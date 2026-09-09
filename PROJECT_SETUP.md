@@ -159,6 +159,19 @@ Use a hard refresh or a new free port after replacing a running binary to avoid
 reusing the previous version's cached data. The automated application-handler tests
 use a mock DOM/Leaflet environment; they are not rendered-browser tests.
 
+For version 0.3.0, also check that Seamarks starts checked on every page load, shows
+symbols when zoomed into a mapped harbour/coastal area, and can be hidden without
+changing the distance zone. Keep the OpenSeaMap/OSM attribution visible on desktop
+and mobile. Enable inspection and confirm symbols do not intercept clicks.
+Block `https://t1.openseamap.org/*` with browser developer tools (cache disabled)
+to check the tile warning; local band selection and inspection should still work.
+Unblock requests and toggle Seamarks off/on to retry.
+
+The seamark integration uses the existing Leaflet runtime, not a new package. Tiles
+are loaded directly over HTTPS; the Go server does not proxy or persist them. Both
+OSM and seamarks require internet access. Automated tests check the default toggle,
+layer order, error isolation, attribution configuration, and narrowly scoped CSP.
+
 ## Release model
 
 - Source stays small and public.

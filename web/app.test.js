@@ -25,9 +25,13 @@ async function application(failedDistances = []) {
     return elements.get(selector);
   }
   const layers = new Set();
+  const panes = new Map();
+  const tileLayers = [];
   const map = {
     handlers: {},
-    fitBounds() {}, createPane() {}, getPane: () => ({ style: {} }),
+    fitBounds() {},
+    createPane(name) { panes.set(name, { style: {} }); },
+    getPane: (name) => panes.get(name),
     getContainer: () => ({ classList: { toggle() {} } }),
     on(event, handler) { this.handlers[event] = handler; },
     hasLayer: (layer) => layers.has(layer),
@@ -36,6 +40,8 @@ async function application(failedDistances = []) {
   function layer(properties) {
     return {
       ...properties,
+      handlers: {},
+      on(event, handler) { this.handlers[event] = handler; return this; },
       addTo() { layers.add(this); return this; },
       setStyle() {},
     };
@@ -55,10 +61,14 @@ async function application(failedDistances = []) {
     L: {
       map: () => map,
       latLngBounds: () => ({ pad() { return this; } }),
-      tileLayer: () => ({ addTo() {} }),
+      tileLayer: (url, options) => {
+        const item = layer({ kind: "tile", url, options });
+        tileLayers.push(item);
+        return item;
+      },
       control: { scale: () => ({ addTo() {} }) },
       geoJSON: (data) => layer({ kind: "overlay", distance: data.distance }),
-      circleMarker: () => layer({ kind: "marker" }),
+      circleMarker: (_, options) => layer({ kind: "marker", options }),
     },
     AdriaticMapTools: mapTools,
     fetch: async (url) => {
@@ -86,7 +96,10 @@ async function application(failedDistances = []) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "app.js"), "utf8"), context);
   await flush();
   return {
-    element, failures, requests,
+    element, failures, requests, panes,
+    seamarkLayer: tileLayers.find((item) => item.url.includes("openseamap.org")),
+    visibleTiles: () => [...layers].filter((item) => item.kind === "tile"),
+    markerPane: () => [...layers].find((item) => item.kind === "marker")?.options.pane,
     visibleDistances: () => [...layers].filter((item) => item.kind === "overlay").map((item) => item.distance),
     markerCount: () => [...layers].filter((item) => item.kind === "marker").length,
     async select(nm) {
@@ -95,6 +108,10 @@ async function application(failedDistances = []) {
       await flush();
     },
     toggleInspect() { element("#inspect-toggle").handlers.click(); },
+    toggleSeamarks(enabled) {
+      element("#seamarks-toggle").checked = enabled;
+      element("#seamarks-toggle").handlers.change();
+    },
     async inspect() { map.handlers.click({ latlng: { lat: 2, lng: 2 } }); await flush(); },
     hold(nm) {
       let release;
@@ -185,4 +202,64 @@ test("inspection ignores clicks while a distance switch is pending", async () =>
   await release();
   assert.equal(app.markerCount(), 0);
   assert.match(app.element("#inspect-result").textContent, /Select a map point/);
+});
+
+test("seamarks start enabled with attribution and a non-interactive pane above the zone", async () => {
+  const app = await application();
+  assert.equal(app.element("#seamarks-toggle").checked, true);
+  assert.ok(app.visibleTiles().includes(app.seamarkLayer));
+  assert.equal(app.seamarkLayer.url, "https://t1.openseamap.org/seamark/{z}/{x}/{y}.png");
+  assert.equal(app.seamarkLayer.options.pane, "seamarks");
+  assert.match(app.seamarkLayer.options.attribution, /OpenSeaMap/);
+  assert.match(app.seamarkLayer.options.attribution, /creativecommons.org\/licenses\/by-sa\/2.0/);
+  assert.equal(app.seamarkLayer.options.keepBuffer, 0);
+  assert.equal(app.seamarkLayer.options.updateWhenIdle, true);
+  assert.equal(app.seamarkLayer.options.maxNativeZoom, 18);
+  assert.ok(app.panes.get("seamarks").style.zIndex > app.panes.get("coastalZone").style.zIndex);
+  assert.equal(app.panes.get("seamarks").style.pointerEvents, "none");
+  app.toggleInspect();
+  await app.inspect();
+  assert.equal(app.markerPane(), "markerPane");
+});
+
+test("seamark toggle leaves basemap and distance geometry unchanged and resets on load", async () => {
+  const app = await application();
+  app.toggleSeamarks(false);
+  assert.equal(app.visibleTiles().length, 1);
+  assert.deepEqual(app.visibleDistances(), [6]);
+  app.toggleSeamarks(true);
+  assert.equal(app.visibleTiles().length, 2);
+  assert.deepEqual(app.visibleDistances(), [6]);
+  app.toggleSeamarks(false);
+  const reloaded = await application();
+  assert.ok(reloaded.visibleTiles().includes(reloaded.seamarkLayer));
+});
+
+test("seamark tile failures warn without blocking local distance and inspection tools", async () => {
+  const app = await application();
+  app.seamarkLayer.handlers.loading();
+  app.seamarkLayer.handlers.tileerror();
+  app.seamarkLayer.handlers.load();
+  assert.equal(app.element("#seamarks-status").hidden, false);
+  assert.match(app.element("#seamarks-status").textContent, /could not load/);
+  await app.select(1);
+  app.toggleInspect();
+  await app.inspect();
+  assert.deepEqual(app.visibleDistances(), [1]);
+  assert.match(app.element("#inspect-result").textContent, /Outside the selected 1 NM/);
+  app.seamarkLayer.handlers.loading();
+  app.seamarkLayer.handlers.load();
+  assert.equal(app.element("#seamarks-status").hidden, true);
+});
+
+test("disabling seamarks hides failures and ignores late tile errors", async () => {
+  const app = await application();
+  app.seamarkLayer.handlers.tileerror();
+  app.toggleSeamarks(false);
+  app.seamarkLayer.handlers.tileerror();
+  app.seamarkLayer.handlers.load();
+  assert.equal(app.element("#seamarks-status").hidden, true);
+  app.toggleSeamarks(true);
+  app.seamarkLayer.handlers.load();
+  assert.equal(app.element("#seamarks-status").hidden, true);
 });

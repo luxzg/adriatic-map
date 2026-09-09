@@ -19,6 +19,8 @@
   const inspectToggle = document.querySelector("#inspect-toggle");
   const inspectResult = document.querySelector("#inspect-result");
   const dataSummary = document.querySelector("#data-summary");
+  const seamarkToggle = document.querySelector("#seamarks-toggle");
+  const seamarkStatus = document.querySelector("#seamarks-status");
 
   const map = L.map("map", {
     preferCanvas: true,
@@ -37,6 +39,43 @@
   map.createPane("coastalZone");
   map.getPane("coastalZone").style.zIndex = 450;
   map.getPane("coastalZone").style.pointerEvents = "none";
+  map.createPane("seamarks");
+  map.getPane("seamarks").style.zIndex = 500;
+  map.getPane("seamarks").style.pointerEvents = "none";
+
+  const seamarkLayer = L.tileLayer("https://t1.openseamap.org/seamark/{z}/{x}/{y}.png", {
+    pane: "seamarks",
+    maxNativeZoom: 18,
+    maxZoom: 19,
+    updateWhenIdle: true,
+    keepBuffer: 0,
+    attribution: 'Seamarks &copy; <a href="https://www.openseamap.org/">OpenSeaMap</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>',
+  });
+  let seamarkLoadFailed = false;
+  seamarkLayer.on("loading", () => {
+    seamarkLoadFailed = false;
+    seamarkStatus.hidden = true;
+  });
+  seamarkLayer.on("tileerror", () => {
+    if (map.hasLayer(seamarkLayer)) {
+      seamarkLoadFailed = true;
+      seamarkStatus.textContent = "Some seamark tiles could not load. Check internet access or toggle Seamarks to retry.";
+      seamarkStatus.hidden = false;
+    }
+  });
+  seamarkLayer.on("load", () => {
+    seamarkStatus.hidden = !map.hasLayer(seamarkLayer) || !seamarkLoadFailed;
+  });
+
+  function applySeamarkVisibility() {
+    seamarkLoadFailed = false;
+    seamarkStatus.hidden = true;
+    if (seamarkToggle.checked) {
+      seamarkLayer.addTo(map);
+    } else {
+      map.removeLayer(seamarkLayer);
+    }
+  }
 
   let overlayCatalog = null;
   let selectedConfiguration = null;
@@ -245,6 +284,7 @@
         map.removeLayer(inspectionMarker);
       }
       inspectionMarker = L.circleMarker(event.latlng, {
+        pane: "markerPane",
         radius: 5,
         color: "#075985",
         weight: 2,
@@ -291,6 +331,7 @@
     void selectDistance(Number(distanceSelect.value));
   });
   overlayToggle.addEventListener("change", applyOverlayVisibility);
+  seamarkToggle.addEventListener("change", applySeamarkVisibility);
   opacitySlider.addEventListener("input", () => {
     const percent = Number(opacitySlider.value);
     opacityValue.value = `${percent}%`;
@@ -326,5 +367,7 @@
   opacityValue.value = `${Math.round(DEFAULT_OPACITY * 100)}%`;
   applyOverlayColor(DEFAULT_COLOR);
   setInspectionEnabled(false);
+  seamarkToggle.checked = true;
+  applySeamarkVisibility();
   void initialize();
 })();

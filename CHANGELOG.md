@@ -2,6 +2,23 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.3.0 - 2026-09-09 18:18 CEST
+
+- Added the user-approved OpenSeaMap Seamarks layer, enabled on every page load with
+  an independent English on/off toggle and explicit internet-access notice.
+- Render seamark tiles above the distance zones and below inspection markers without
+  intercepting clicks or altering any precomputed land-distance data.
+- Preserve OpenSeaMap attribution and its stated CC BY-SA 2.0 tile-license link;
+  extend only the image CSP to the documented HTTPS tile host.
+- Show a quiet tile-failure warning with off/on retry while local controls remain
+  usable; request viewport tiles without prefetching or a persistent tile archive.
+- Added four seamark-handler tests and an embedded HTML/CSP regression test, and
+  documented source/terms, layer limitations, online requirements, and manual checks.
+- No geographic regeneration was needed; the corrected 0.2.2 data is unchanged.
+- Passed the full suite (14 GIS tests, 11 UI-handler tests, all five source checks,
+  Go tests/vet), Linux/Windows builds, and the Linux free-port runtime smoke test.
+  Rendered-browser and Windows runtime validation remain manual.
+
 ## 0.2.2 - 2026-09-09 18:14 CEST
 
 - Fixed failed distance changes so the previous geometry retains its correct badge,

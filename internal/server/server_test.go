@@ -95,6 +95,20 @@ func TestDefaultOverlayColorIsSynchronized(t *testing.T) {
 	}
 }
 
+func TestSeamarksDefaultAndRestrictedTilePolicy(t *testing.T) {
+	response := httptest.NewRecorder()
+	New(Config{Version: "test-version"}).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	if !strings.Contains(response.Body.String(), `id="seamarks-toggle" type="checkbox" checked`) {
+		t.Fatal("seamarks must be enabled by default")
+	}
+	policy := response.Header().Get("Content-Security-Policy")
+	if !strings.Contains(policy, "img-src 'self' data: https://tile.openstreetmap.org https://t1.openseamap.org;") ||
+		!strings.Contains(policy, "connect-src 'self';") ||
+		!strings.Contains(policy, "script-src 'self';") {
+		t.Fatalf("unexpected tile security policy: %s", policy)
+	}
+}
+
 func TestSecurityAndCacheHeaders(t *testing.T) {
 	handler := New(Config{Version: "test-version"})
 	tests := []struct {
