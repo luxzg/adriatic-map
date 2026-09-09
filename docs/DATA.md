@@ -23,11 +23,11 @@ final marine area before any display clipping.
    repair would discard unexpected geometry.
 5. Transform to the approved metric CRS and independently buffer by exactly 1,852,
    5,556, 11,112, 22,224, and 37,040 m (1/3/6/12/20 NM).
-6. For each distance, dissolve overlaps. Intersect with an explicit Adriatic marine
-   mask or otherwise remove land so the output represents marine water within range.
-7. Simplify each result topology-preservingly only after correctness tests pass.
-   Measure output deviation and verify curated small islands/islets remain represented.
-8. Transform each output to EPSG:4326 and write reviewed GeoJSON plus build metadata.
+6. For each distance, dissolve overlaps and subtract the land geometry.
+7. Simplify each marine result topology-preservingly in the metric CRS.
+8. Transform to EPSG:4326, intersect with the geographic output rectangle, and apply
+   topology-preserving coordinate precision before writing GeoJSON plus metadata.
+   Reload and validate the serialized geometry, including small-islet retention.
 9. Run automated geometry, projection-error, clip-edge, corridor, and cross-band
    sanity tests.
 
@@ -41,19 +41,60 @@ Python's GDAL/OGR bindings. Current fixed parameters are:
 - Metric CRS: custom WGS84 azimuthal equidistant projection centered at 43° N, 16° E.
 - Buffers: exactly 1,852/5,556/11,112/22,224/37,040 m, each with 24 segments per
   quadrant.
-- Topology-preserving simplification: 50 m after buffering/dissolving/clipping.
-- GeoJSON output precision: 0.000001°.
+- Topology-preserving simplification: 50 m after buffering/dissolving/land subtraction.
+- Output clipping: EPSG:4326, after metric simplification and transformation to WGS84.
+- GeoJSON output precision: 0.000001°, using OGR `SetPrecision` to retain validity.
+- Area statistics: projected square kilometres, with long geographic clipping edges
+  densified to at most 0.01° for measurement only.
 - Measured maximum short-segment projection error at test samples: 0.076324%.
 
 The source is spatially selected and intersected only at the larger source extent.
 The resulting land is dissolved, and holes are explicitly filled before buffering so
 freshwater interiors cannot become marine distance sources. The buffered result has
-land subtracted and is clipped only to the smaller output bounds.
+land subtracted and is clipped only to the smaller output bounds. Clipping in WGS84
+preserves the actual longitude/latitude rectangle; projecting just its four corners
+would replace curved projected edges with straight chords and exclude valid water.
+The rectangle includes parts of adjacent seas as well as the Adriatic; there is no
+separate sea-basin mask.
 
-## Reviewed 0.2.0 data snapshot
+## Current 0.2.2 output snapshot
 
-The tracked overlays were generated and reviewed on 2026-08-22 with these recorded
-inputs and results:
+Regenerated on 2026-09-09 from the unchanged 2026-08-22 source archive (925,340,242
+bytes; SHA-256 `43587830123e64eec8d4b5ac9259fdeb335b27e951fd36c3cc44eaa318e63e01`).
+Source and retrieval timestamps remain `2026-08-22T03:36:41Z` and
+`2026-08-22T16:44:25Z`. Tools were Python 3.14.7, GDAL 3.13.3, and PROJ 9.8.1.
+The source selection remains 4,722 features / 4,725 polygons.
+
+All five serialized MultiPolygons passed source validation: 1,353 classifications
+with zero mismatches, and two samples skipped near the distance tolerance. Each
+band includes 19 additional edge samples beyond the historical grid. The southern
+regression at 39.03 N, 19.9 E now belongs to the 20 NM overlay, consistent with its
+approximately 28,184 m projected source distance. Full generation and validation
+took 7m 49s on this system. Current overlays total **5,374,174 bytes**:
+
+| Distance | Area (km²) | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| 1 NM | 14,104.318 | 1,164,516 | `ccaeb7c46666d23b7db2975cb34abfbceb515d6ada7a1728e67ca027f17cc486` |
+| 3 NM | 34,244.784 | 1,087,343 | `d31ce485dc104f8b6e2ff2313038cb74b39bdc77e49deaa007657b92c7d4c2fb` |
+| 6 NM | 58,289.032 | 1,055,464 | `9e1c674b86f852771357ee31ac091a6522652414638a7f021e9712202303ef54` |
+| 12 NM | 99,715.575 | 1,038,499 | `23dd50c0c94c28102e8aa7197dec308833159dc50281c0383175714720e65c1f` |
+| 20 NM | 145,679.373 | 1,028,352 | `2f4e90e37c8920869f160bb598204d1c72ab5ddecba5eaca5c50bc30626ebae0` |
+
+These outputs correct geographic clipping and use topology-preserving precision.
+The first attempted regeneration exposed a sub-metre rounding self-intersection;
+the written-file validator rejected it. `SetPrecision` and a synthetic collapsing-gap
+test now cover that failure before any invalid GeoJSON is written.
+
+A geometric comparison against the committed 0.2.1 overlays in the Dalmatia-view
+rectangle (14.0–18.9 E, 42.2–44.8 N) found all differences within the two outputs'
+combined 100 m simplification tolerance plus 1 m for coordinate rounding. This
+comparison does not establish surveyed accuracy or replace the pending visual review.
+
+## Historical 0.2.0–0.2.1 baseline
+
+The original overlays were generated and reviewed on 2026-08-22 with these recorded
+inputs and results. Their output statistics below are historical; version 0.2.2
+regenerates the same source with corrected clipping and precision handling.
 
 - Source timestamp: `2026-08-22T03:36:41Z`; local retrieval timestamp:
   `2026-08-22T16:44:25Z`.
@@ -89,7 +130,7 @@ accompanied by `data/generated/NOTICE.md` and remain governed by ODbL 1.0.
 
 The user repeated the complete five-band generation and validation workflow on Linux
 on 2026-08-22. It completed in 7m 22s, every band again had zero grid mismatches, and
-the GeoJSON outputs, areas, and checksums remained unchanged. The tracked metadata
+the GeoJSON outputs, areas, and checksums remained unchanged. The then-tracked metadata
 audit timestamps record this later successful run.
 
 The 925 MB archive remains locally reusable at the ignored project path
@@ -124,6 +165,40 @@ for only the current viewport. It must show `© OpenStreetMap contributors` visi
 send a normal browser Referer, honor browser caching, and provide no bulk download or
 offline-prefetch feature. The tile URL should be replaceable without restructuring
 the application.
+
+## OpenSeaMap assessment
+
+Assessed on 2026-09-09 at the user's request. The user subsequently approved a
+separate implementation pass after 0.2.2, enabled by default with an on/off toggle;
+it is not yet integrated in 0.2.2. The proposed addition is a display-only seamark
+tile layer above the distance overlay. It would show nautical symbols such as buoys,
+beacons, and lights without changing the five precomputed distances or adding runtime
+GIS processing. OpenSeaMap documents its standard composition as an OSM basemap plus
+seamarks and a coordinate grid. [Project integration guide](https://wiki.openseamap.org/wiki/QGIS).
+
+The documented HTTPS XYZ seamark endpoint is
+`https://t1.openseamap.org/seamark/{z}/{x}/{y}.png`. Use the existing
+Leaflet renderer, a separate non-interactive pane above the blue zone, an English
+toggle, and a narrowly extended image CSP. Retain viewport-only requests and browser
+caching; do not add downloads or prefetching. This is an integration proposal, not
+a verified service-availability guarantee. A detailed seamark-service quota/SLA was
+not identified in the reviewed project documentation.
+
+OpenSeaMap uses the OSM database, so its basic coastline is not an independent,
+surveyed replacement for this project's OSM-derived land polygons. Seamark symbols
+are not exposed-land geometry and must not enter distance calculations. The project
+also lists separate bathymetry/depth-contour services; these are seabed information,
+not shoreline distance sources, and their Adriatic coverage and individual terms
+have not been assessed here. [OpenSeaMap FAQ](https://openseamap.org/index.php?L=1&id=faq),
+[upstream layer dependencies](https://github.com/OpenSeaMap/online_chart/blob/master/dependencies.md).
+
+The FAQ identifies OSM/OpenSeaMap database content as ODbL and chart tiles as
+CC BY-SA 2.0. Any integration must retain the relevant OSM/OpenSeaMap attribution
+and tile-license link, separately from the application's GPL license. It would
+require internet access and should fail without affecting the local distance data.
+OpenSeaMap explicitly says it cannot replace official nautical charts; our existing
+informational-use disclaimer must remain. [Licensing FAQ](https://openseamap.org/index.php?L=1&id=faq),
+[official-chart warning](https://www.openseamap.org/index.php?L=1&id=imprint).
 
 ## Licensing and publication
 

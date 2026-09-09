@@ -8,6 +8,7 @@ fi
 
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
+python3 -m tools.check_gis
 
 format_elapsed() {
     elapsed_seconds=$1

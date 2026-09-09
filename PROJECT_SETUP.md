@@ -8,9 +8,9 @@ This file records the approved and implemented setup.
 - Intended public GitHub remote: `git@github.com:luxzg/adriatic-map.git`
 - Intended default branch: `main`
 - Repository initialized on `main`, with the public `origin` configured and pushed
-- Available locally: Git 2.53.0, Go 1.26.0, Python 3.13.12, GDAL `ogr2ogr`
-- Not currently importable in system Python: GeoPandas/Shapely/pyproj as a set
-- Available GIS runtime: GDAL 3.12.3 command-line tools and Python bindings
+- Initial tools (2026-08-22): Git 2.53.0, Go 1.26.0, Python 3.13.12, GDAL 3.12.3
+- GIS regeneration tools (2026-09-09): Python 3.14.7, GDAL 3.13.3, PROJ 9.8.1
+- GeoPandas/Shapely/pyproj are not required; use the GDAL bindings directly
 - Project language: English exclusively
 - Project license: GPL-3.0-or-later, excluding third-party and OSM-derived material
   governed by its own stated license
@@ -69,8 +69,10 @@ These repeated commands have checked-in helper scripts and have been verified lo
 
 The test script uses ignored project-local Go build/module caches, runs synthetic GIS
 tests, validates all five tracked overlays against the raw source when it is available,
-runs all Go tests and `go vet`, tests the point-in-overlay logic and real band samples
-when Node.js is available, and checks the working diff for whitespace errors. The
+runs all Go tests and `go vet`, tests the point-in-overlay logic, real band samples,
+and application event handlers when Node.js is available, and checks the working
+diff for whitespace errors. A missing Node.js prints an explicit skip warning;
+install Node.js 18+ for full validation. No npm dependencies are needed. The
 release script cross-builds Linux amd64 and Windows amd64 binaries into ignored
 `dist/` and prints SHA-256 checksums. The server binds only to loopback by default and
 opens the system browser; use `-open=false` in automated or headless environments.
@@ -97,14 +99,34 @@ break those imports.
 ## GIS maintainer prerequisites
 
 The pipeline uses Python's GDAL/OGR bindings directly and does not require GeoPandas,
-Shapely, pyproj, a database, or a Python virtual environment. On Debian/Ubuntu, install
-missing prerequisites manually:
+Shapely, pyproj, a database, or a Python virtual environment. Python 3 and **GDAL
+3.10 or newer with matching Python bindings and GEOS support** are required for
+both the standard tests and generation. `Geometry.GeodesicLength()` was introduced
+in [GDAL 3.10](https://gdal.org/en/stable/api/vector_c_api.html).
+
+On Debian/Ubuntu releases whose repositories provide GDAL 3.10+, install missing
+prerequisites manually:
 
 ```bash
 sudo apt install gdal-bin python3-gdal curl
 ```
 
-The current pipeline is validated on Linux with Python 3.13 and GDAL 3.12. End users
+Ubuntu 24.04's stock [GDAL package is 3.8.4](https://packages.ubuntu.com/noble/python3-gdal)
+and does not meet this requirement. Use a distribution/repository supplying matching
+GDAL 3.10+ libraries and bindings; do not mix a newer Python binding with older system
+libraries. This project does not install or upgrade system GIS tools automatically.
+
+Check the installed bindings from the repository root:
+
+```bash
+python3 -m tools.check_gis
+```
+
+All GIS/test helpers run this check before processing data. It fails early with a
+clear diagnostic if the bindings are missing or too old.
+
+The pipeline was originally validated on Linux with Python 3.13 and GDAL 3.12;
+version 0.2.2 was regenerated with the tool versions recorded in its metadata. End users
 running a release binary need none of these tools. The source download is about 925 MB
 as of 2026-08-22 and is stored at the ignored project path
 `data/raw/land-polygons-split-4326.zip`; generation intermediates belong under ignored
@@ -120,11 +142,29 @@ accepted version 0.2.0 distance switching, color selection, and opt-in point
 inspection on Linux. The Windows binary is cross-built automatically but has not yet
 been run on Windows.
 
+For the 0.2.2 correction pass, manually check:
+
+1. Enable inspection, inspect a water point, and switch bands. The previous marker
+   and classification should clear; another click should use the new band.
+2. Switch several bands quickly. The visible geometry, badge, and metadata should
+   settle on the last selection.
+3. In browser developer tools, disable cache and block
+   `/data/adriatic_20nm.geojson` before it has loaded. Selecting 20 NM should show
+   an error and restore the previous selector value without relabeling its geometry.
+   Unblock the request and retry; it should recover without restarting the app.
+4. Inspect 39.03 N, 19.9 E in the 20 NM zone: it should report more than 12 NM and
+   within 20 NM. Review the southern extent as well as the usual Dalmatia view.
+
+Use a hard refresh or a new free port after replacing a running binary to avoid
+reusing the previous version's cached data. The automated application-handler tests
+use a mock DOM/Leaflet environment; they are not rendered-browser tests.
+
 ## Release model
 
 - Source stays small and public.
 - End users download a platform binary containing the UI and reviewed overlay.
-- Maintainers use Python only when regenerating geographic data.
+- Maintainers need Python/GDAL for tests and geographic regeneration, not for Go
+  builds or ordinary application use.
 - Release binaries and checksums go in GitHub Releases, not Git history.
 - Application version: SemVer from `0.1.0`; docs-only changes do not bump it.
 

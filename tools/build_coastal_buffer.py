@@ -15,7 +15,9 @@ import sys
 import time
 import zipfile
 
-from osgeo import gdal, ogr, osr
+from tools.check_gis import require_gis
+
+gdal, ogr, osr = require_gis()
 
 gdal.UseExceptions()
 ogr.UseExceptions()
@@ -26,6 +28,7 @@ DEFAULT_BUFFER_NM = 6.0
 DEFAULT_BUFFER_METRES = DEFAULT_BUFFER_NM * NAUTICAL_MILE_METRES
 DEFAULT_SIMPLIFY_METRES = 50.0
 BUFFER_QUADRANT_SEGMENTS = 24
+OUTPUT_PRECISION_DEGREES = 0.000001
 OUTPUT_BOUNDS = (11.4, 39.0, 20.7, 46.1)
 SOURCE_MARGIN_DEGREES = 1.0
 SOURCE_URL = (
@@ -220,18 +223,22 @@ def build_coastal_zone(
         land_metric.Buffer(buffer_metres, BUFFER_QUADRANT_SEGMENTS)
     )
     marine_zone = valid_geometry(buffered.Difference(land_metric))
-    output_clip = transformed(
-        rectangle_geometry(output_bounds, wgs84),
-        wgs84,
-        metric,
-    )
-    marine_zone = valid_geometry(marine_zone.Intersection(output_clip))
     if simplify_metres > 0:
         marine_zone = valid_geometry(
             marine_zone.SimplifyPreserveTopology(simplify_metres)
         )
-    area_square_kilometres = marine_zone.Area() / 1_000_000.0
     result = valid_geometry(transformed(marine_zone, metric, wgs84))
+    # Clip in the bounds' own CRS: projected corner-to-corner chords cut off water.
+    result = valid_geometry(
+        result.Intersection(rectangle_geometry(output_bounds, wgs84))
+    )
+    result = valid_geometry(result.SetPrecision(OUTPUT_PRECISION_DEGREES))
+    # Densify long clipping edges for the projected area statistic, not the output.
+    area_geometry = result.Clone()
+    area_geometry.Segmentize(0.01)
+    area_square_kilometres = (
+        transformed(area_geometry, wgs84, metric).Area() / 1_000_000.0
+    )
     return result, area_square_kilometres
 
 
@@ -312,8 +319,13 @@ def write_geojson(
 ) -> None:
     distance_token = format(buffer_nautical_miles, "g").replace(".", "_")
     geometry_json = json.loads(
-        geometry.ExportToJson(["COORDINATE_PRECISION=6"])
+        valid_geometry(geometry.SetPrecision(OUTPUT_PRECISION_DEGREES)).ExportToJson(
+            ["COORDINATE_PRECISION=6"]
+        )
     )
+    serialized_geometry = ogr.CreateGeometryFromJson(json.dumps(geometry_json))
+    if serialized_geometry is None or not serialized_geometry.IsValid():
+        raise ValueError("GeoJSON coordinate rounding produced invalid geometry")
     document = {
         "type": "FeatureCollection",
         "name": f"adriatic_{distance_token}nm",
@@ -367,8 +379,13 @@ def write_metadata(
         "metric_crs_proj4": METRIC_CRS_PROJ4,
         "buffer_quadrant_segments": BUFFER_QUADRANT_SEGMENTS,
         "simplify_metres": simplify_metres,
-        "coordinate_precision_degrees": 0.000001,
+        "coordinate_precision_degrees": OUTPUT_PRECISION_DEGREES,
+        "coordinate_precision_method": "OGR SetPrecision with topology preservation",
         "source_margin_degrees": SOURCE_MARGIN_DEGREES,
+        "output_clip_crs": "EPSG:4326",
+        "output_clip_stage": "after metric simplification and transformation to WGS84",
+        "output_clip_bounds": list(OUTPUT_BOUNDS),
+        "area_measurement_max_segment_degrees": 0.01,
         "source_features": statistics.source_features,
         "source_polygons": statistics.source_polygons,
         "output_area_square_kilometres": round(

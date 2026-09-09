@@ -5,6 +5,20 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-09-09 — Review corrections 0.2.2
+
+- Addressed the four code/documentation review findings: failed distance state, stale
+  inspections, geographic clip edges, and unsupported GIS setup instructions.
+- Added application-handler regressions, four-edge synthetic coverage, early
+  dependency checks, and topology-safe coordinate rounding with a serialized test.
+- Regenerated and source-validated all five overlays from the existing ignored source:
+  7m 49s, 1,353 classifications, zero mismatches, and about 5.4 MB of tracked output.
+- Documented the OpenSeaMap assessment; the user approved a default-enabled visual
+  seamark layer as a separate subsequent pass, without changing distance sources.
+- Agent-tested the complete suite, cross-built Linux/Windows, and smoke-tested the
+  embedded Linux release on an automatically chosen loopback port. Browser/Windows
+  manual validation remains open.
+
 ### 2026-08-22 — Initial documentation pass
 
 - Read the requested coding rulebook and supplied project brief in full.

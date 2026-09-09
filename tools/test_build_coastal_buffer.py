@@ -5,11 +5,13 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from osgeo import gdal, ogr
 
 from tools import build_coastal_buffer as coastal
 from tools import validate_generated_overlay as overlay_validation
+from tools import check_gis
 
 
 def polygon_with_hole() -> ogr.Geometry:
@@ -68,6 +70,38 @@ class CoastalBufferTests(unittest.TestCase):
     def test_projection_distortion_is_below_half_percent(self) -> None:
         self.assertLess(coastal.relative_projection_error_percent(), 0.5)
 
+    def test_clip_preserves_water_just_inside_each_geographic_edge(self) -> None:
+        wgs84 = coastal.spatial_reference_epsg(4326)
+        for longitude, latitude in (
+            (16.0, 39.01), (16.0, 46.09), (11.41, 43.0), (20.69, 43.0),
+        ):
+            with self.subTest(longitude=longitude, latitude=latitude):
+                land = coastal.rectangle_geometry(
+                    (longitude + 0.02, latitude - 0.01,
+                     longitude + 0.03, latitude + 0.01), wgs84,
+                )
+                zone, _ = coastal.build_coastal_zone(land, 11112, 50)
+                self.assertTrue(zone.Contains(overlay_validation.point(longitude, latitude)))
+                coastal.validate_output(zone)
+
+    def test_gis_prerequisites_reject_old_bindings(self) -> None:
+        with patch.object(gdal, "VersionInfo", return_value="3080400"):
+            with self.assertRaisesRegex(RuntimeError, "GDAL 3.10 or newer"):
+                check_gis.require_gis()
+
+    def test_gis_prerequisites_accept_installed_bindings(self) -> None:
+        self.assertIs(check_gis.require_gis()[0], gdal)
+
+    def test_gis_prerequisites_report_missing_bindings(self) -> None:
+        with patch.dict("sys.modules", {"osgeo": None}):
+            with self.assertRaisesRegex(RuntimeError, "Python GDAL bindings are required"):
+                check_gis.require_gis()
+
+    def test_gis_prerequisites_require_geos(self) -> None:
+        with patch.object(ogr, "GetGEOSVersionMajor", return_value=0):
+            with self.assertRaisesRegex(RuntimeError, "GEOS support"):
+                check_gis.require_gis()
+
     def test_expected_marine_coverage_respects_buffer_and_tolerance(self) -> None:
         self.assertTrue(
             overlay_validation.expected_marine_coverage(1000, 1852, 100)
@@ -105,6 +139,22 @@ class CoastalBufferTests(unittest.TestCase):
         self.assertEqual(document["name"], "adriatic_12nm")
         self.assertEqual(document["features"][0]["properties"]["distance_nm"], 12)
 
+    def test_geojson_rounding_preserves_validity_near_a_collapsing_gap(self) -> None:
+        geometry = ogr.CreateGeometryFromWkt(
+            "POLYGON ((15 43, 16 43, 16 44, 15 44, 15 43),"
+            "(15.1 43.0000004, 15.1 43.5, 15.9 43.5, 15.9 43.0000004, 15.1 43.0000004))"
+        )
+        self.assertTrue(geometry.IsValid())
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "overlay.geojson"
+            coastal.write_geojson(output, geometry, 1, 1852)
+            document = json.loads(output.read_text(encoding="utf-8"))
+        serialized = ogr.CreateGeometryFromJson(
+            json.dumps(document["features"][0]["geometry"])
+        )
+        self.assertTrue(serialized.IsValid())
+        self.assertAlmostEqual(serialized.Area(), geometry.Area(), places=6)
+
     def test_metadata_records_source_provenance_and_tool_versions(self) -> None:
         statistics = coastal.BuildStatistics(
             source_features=2,
@@ -136,6 +186,10 @@ class CoastalBufferTests(unittest.TestCase):
         self.assertEqual(metadata["source_retrieved_at"], "2023-11-14T22:13:20+00:00")
         self.assertEqual(metadata["source_date"], "2026-08-22T03:36:41Z")
         self.assertEqual(metadata["source_sha256"], expected_sha256)
+        self.assertEqual(metadata["output_clip_crs"], "EPSG:4326")
+        self.assertEqual(metadata["output_clip_bounds"], list(coastal.OUTPUT_BOUNDS))
+        self.assertEqual(metadata["coordinate_precision_degrees"], 0.000001)
+        self.assertIn("topology preservation", metadata["coordinate_precision_method"])
         self.assertRegex(metadata["tool_versions"]["python"], r"^\d+\.\d+\.\d+")
         self.assertIn("GDAL", metadata["tool_versions"]["gdal"])
         self.assertRegex(metadata["tool_versions"]["proj"], r"^\d+\.\d+\.\d+$")

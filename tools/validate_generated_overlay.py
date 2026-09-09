@@ -24,6 +24,19 @@ SMALL_ISLET_LAND_SAMPLE = (15.299471111962, 43.795332114611)
 SMALL_ISLET_WATER_SAMPLE = (15.31, 43.79533)
 GRID_LONGITUDES = tuple(11.8 + index * 0.5 for index in range(18))
 GRID_LATITUDES = tuple(39.3 + index * 0.5 for index in range(14))
+EDGE_SAMPLES = (
+    (19.9, 39.03),  # Regression: previously lost to projected clipping chords.
+    *(
+        (longitude, latitude)
+        for longitude in (12.0, 14.0, 16.0, 18.0, 20.0)
+        for latitude in (39.01, 46.09)
+    ),
+    *(
+        (longitude, latitude)
+        for longitude in (11.41, 20.69)
+        for latitude in (40.0, 42.0, 44.0, 46.0)
+    ),
+)
 
 
 def load_overlay(path: Path) -> ogr.Geometry:
@@ -142,32 +155,36 @@ def validate_classifications(
     skipped_near_boundary = 0
     land_points = 0
     mismatches: list[dict[str, float | bool]] = []
-    for longitude in GRID_LONGITUDES:
-        for latitude in GRID_LATITUDES:
-            sample = point(longitude, latitude)
-            sample_metric = coastal.transformed(sample, wgs84, metric)
-            actual = covered(overlay_wgs84, sample)
-            if covered(land_metric, sample_metric):
-                land_points += 1
-                expected = False
-                distance = 0.0
-            else:
-                distance = land_metric.Distance(sample_metric)
-                if abs(distance - buffer_metres) <= tolerance_metres:
-                    skipped_near_boundary += 1
-                    continue
-                expected = distance < buffer_metres
-            checked += 1
-            if actual != expected:
-                mismatches.append(
-                    {
-                        "longitude": longitude,
-                        "latitude": latitude,
-                        "distance_metres": round(distance, 3),
-                        "expected": expected,
-                        "actual": actual,
-                    }
-                )
+    samples = [
+        (longitude, latitude)
+        for longitude in GRID_LONGITUDES
+        for latitude in GRID_LATITUDES
+    ] + list(EDGE_SAMPLES)
+    for longitude, latitude in samples:
+        sample = point(longitude, latitude)
+        sample_metric = coastal.transformed(sample, wgs84, metric)
+        actual = covered(overlay_wgs84, sample)
+        if covered(land_metric, sample_metric):
+            land_points += 1
+            expected = False
+            distance = 0.0
+        else:
+            distance = land_metric.Distance(sample_metric)
+            if abs(distance - buffer_metres) <= tolerance_metres:
+                skipped_near_boundary += 1
+                continue
+            expected = distance < buffer_metres
+        checked += 1
+        if actual != expected:
+            mismatches.append(
+                {
+                    "longitude": longitude,
+                    "latitude": latitude,
+                    "distance_metres": round(distance, 3),
+                    "expected": expected,
+                    "actual": actual,
+                }
+            )
 
     if mismatches:
         raise ValueError(
@@ -197,6 +214,7 @@ def validate_classifications(
             },
         },
         "grid_points_checked": checked,
+        "edge_samples": [list(sample) for sample in EDGE_SAMPLES],
         "grid_land_points": land_points,
         "grid_points_skipped_near_boundary": skipped_near_boundary,
         "grid_mismatches": 0,

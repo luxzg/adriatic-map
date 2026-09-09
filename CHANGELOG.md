@@ -2,6 +2,28 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.2.2 - 2026-09-09 18:14 CEST
+
+- Fixed failed distance changes so the previous geometry retains its correct badge,
+  metadata, and selector value; initial failures show no claimed loaded zone.
+- Clear inspection results and markers when switching bands, invalidate pending
+  inspections, and ignore inspection clicks during a distance load.
+- Added seven dependency-free application-handler regression tests covering defaults,
+  successful/failed/racing loads, retry, and stale inspection state.
+- Clip in geographic coordinates after metric simplification; regenerate all five
+  overlays from the unchanged ignored source and add 19 edge samples per band.
+- Fixed a rounding self-intersection caught during regeneration with topology-safe
+  precision and validation of serialized GeoJSON; added synthetic regression coverage.
+- Record the updated method, library versions, statistics, checksums, and 7m 49s
+  generation/validation run. All 1,353 source classifications passed.
+- Document GDAL 3.10+ and test dependencies, add fail-fast GIS prerequisite checks,
+  and explicitly report skipped JavaScript tests when Node.js is unavailable.
+- Record the OpenSeaMap assessment and user's approval for a separate default-enabled
+  display-only seamark integration pass. No seamark layer is included in 0.2.2.
+- Preserve Windows runtime and new rendered-browser checks as manual validation.
+- Passed 14 synthetic GIS tests, seven application-handler tests, real-data JavaScript
+  samples, Go tests/vet, both release builds, and the Linux free-port runtime smoke test.
+
 ## Documentation and validation - 2026-08-22 22:32 CEST
 
 - Recorded the user's successful full five-band regeneration on Linux, completing in

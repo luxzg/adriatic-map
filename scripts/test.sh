@@ -11,7 +11,8 @@ cd "$project_root"
 for script in scripts/*.sh; do
     sh -n "$script"
 done
-python3 -m py_compile tools/build_coastal_buffer.py tools/test_build_coastal_buffer.py tools/validate_generated_overlay.py
+python3 -m tools.check_gis
+python3 -m py_compile tools/check_gis.py tools/build_coastal_buffer.py tools/test_build_coastal_buffer.py tools/validate_generated_overlay.py
 python3 -m unittest -v tools.test_build_coastal_buffer
 if [ -f data/raw/land-polygons-split-4326.zip ]; then
     for distance_nm in 1 3 6 12 20; do
@@ -26,5 +27,8 @@ if command -v node >/dev/null 2>&1; then
     node --check web/app.js
     node --check web/map-tools.js
     node web/map-tools.test.js
+    node web/app.test.js
+else
+    echo "Node.js not present; skipping JavaScript tests (required for full validation)"
 fi
 git diff --check

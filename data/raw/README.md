@@ -28,6 +28,7 @@ processing versions for the reviewed output are in `../generated/metadata.json`,
 the complete method in `../../docs/DATA.md`.
 
 The five reviewed derived runtime overlays are intentionally tracked under
-`../generated/` because they total only 5,354,919 bytes (about 5.4 MB). They are actual
+`../generated/` because they total only 5,374,174 bytes (about 5.4 MB, version 0.2.2).
+They are actual
 data, not placeholders, and remain governed by the adjacent ODbL notice. The files and
 their metadata are enumerated by `../generated/overlays.json`.

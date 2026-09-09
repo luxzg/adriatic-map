@@ -15,9 +15,10 @@ bordering country, with a safety margin beyond the display extent.
 1. Download a dated OSM-derived coastline land-polygon snapshot.
 2. Clip only after selecting all source geometry within an Adriatic safety margin.
 3. Repair/normalize geometry, project it to an agreed metric CRS, create independent
-   1/3/6/12/20 NM buffers, dissolve overlaps, restrict results to Adriatic marine
-   water, simplify without deleting meaningful small features, and export GeoJSON in
-   WGS84.
+   1/3/6/12/20 NM buffers, dissolve overlaps, subtract land, and simplify in metres.
+   Transform to WGS84, clip to the regional longitude/latitude rectangle, and export
+   topology-safe GeoJSON. The rectangle includes some adjacent seas; it is not an
+   Adriatic-only sea-basin mask.
 4. Validate geometry and distances with automated GIS tests and recorded metrics.
 5. Serve a small Leaflet UI and reviewed generated data from one Go executable.
 6. Request normal basemap tiles only for the user's current viewport; never prefetch
@@ -80,6 +81,11 @@ Automated checks should cover at least:
   marine coastal zones.
 - Every output is valid WGS84 GeoJSON, lies within the intended Adriatic extent, and
   contains no unexpected edge-following buffer artefacts.
+- Water samples immediately inside all four geographic clipping edges remain
+  correctly classified, including the southern-edge regression at 39.03 N, 19.9 E.
+- Coordinate quantization retains valid geometry after reloading the written file.
+- Failed and out-of-order distance loads cannot relabel old geometry; changing bands
+  clears existing and in-flight inspection results.
 - Projection/buffering error is measured against geodesic reference samples near the
   northern, southern, eastern, and western limits.
 - Simplification retains a curated sample of small Adriatic islands/islets and stays

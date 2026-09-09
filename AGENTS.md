@@ -89,6 +89,7 @@ Current application commands:
 
 - Test and vet: `./scripts/test.sh`
 - Test only the GIS pipeline: `./scripts/test-gis.sh`
+- Check GIS prerequisites: `python3 -m tools.check_gis`
 - Download the ignored land source: `./scripts/download-data.sh`
 - Generate all reviewed overlays: `./scripts/generate-data.sh "<source timestamp>"`
 - Validate one distance against the local raw source:
@@ -123,9 +124,29 @@ Current application commands:
 - Keep long-running generation visibly active: preserve per-band phase messages,
   one-blank-line band separation, per-band generation/validation timing, and total
   elapsed time. Do not emit thousands of per-source-polygon progress lines.
+- Standard tests require Python/GDAL 3.10+ even without regeneration; Node.js 18+
+  is required for full JavaScript validation. Do not report skipped tests as passing.
+- Clip output in WGS84 after metric simplification. Do not transform only rectangle
+  corners and assume the projected straight edges preserve longitude/latitude bounds.
+- Use topology-preserving coordinate precision before GeoJSON serialization, then
+  validate the written geometry. Decimal formatting alone can create intersections.
+- Preserve application-handler tests for failed/racing distance loads and stale
+  inspection results; syntax checks and point-in-polygon unit tests do not cover them.
+
+## OpenSeaMap assessment
+
+The user approved a display-only OpenSeaMap seamark overlay on 2026-09-09, to be
+implemented in a separate pass after the 0.2.2 corrections. It must be enabled by
+default with an on/off toggle. This does not reverse the no-rock-extraction decision.
+The visual layer must remain separate from land-distance calculations and retain
+its provider attribution, online requirement, and navigation disclaimer.
 
 ## Project observations
 
+- The 0.2.2 correction pass regenerated all five overlays on 2026-09-09 in 7m 49s,
+  with 1,353 source classifications and zero mismatches, using the same raw archive.
+  New output statistics and tool versions are in `docs/DATA.md` and metadata.
+  Manual browser validation of this pass remains separate from older user acceptance.
 - The user visually accepted version 0.1.2 on Linux in a normal browser and in mobile
   device emulation. The 50 m topology-preserving simplification is acceptable for this
   informational map. The user later confirmed version 0.2.0 distance zones, color

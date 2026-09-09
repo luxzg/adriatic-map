@@ -43,6 +43,7 @@
   let activeOverlayLayer = null;
   let overlayColor = DEFAULT_COLOR;
   let overlayLoadSequence = 0;
+  let overlayLoading = false;
   let inspectionEnabled = false;
   let inspectionSequence = 0;
   let inspectionMarker = null;
@@ -129,8 +130,8 @@
       return;
     }
 
-    selectedConfiguration = configuration;
-    updateDistanceDisplay(configuration);
+    overlayLoading = true;
+    setInspectionEnabled(inspectionEnabled);
     overlayStatus.textContent = `Loading ${configuration.nautical_miles} NM coastal zone…`;
     overlayStatus.className = "status-message";
     overlayToggle.disabled = true;
@@ -141,10 +142,14 @@
       if (loadSequence !== overlayLoadSequence) {
         return;
       }
+      const nextLayer = L.geoJSON(bundle.data, { style: overlayStyle });
       if (activeOverlayLayer && map.hasLayer(activeOverlayLayer)) {
         map.removeLayer(activeOverlayLayer);
       }
-      activeOverlayLayer = L.geoJSON(bundle.data, { style: overlayStyle });
+      activeOverlayLayer = nextLayer;
+      selectedConfiguration = configuration;
+      distanceSelect.value = String(configuration.nautical_miles);
+      updateDistanceDisplay(configuration);
       applyOverlayVisibility();
       updateMetadataSummary(bundle.metadata);
       overlayStatus.textContent = `${configuration.nautical_miles} NM coastal zone loaded.`;
@@ -153,11 +158,19 @@
       if (loadSequence !== overlayLoadSequence) {
         return;
       }
+      distanceSelect.value = selectedConfiguration
+        ? String(selectedConfiguration.nautical_miles)
+        : "";
+      if (!selectedConfiguration) {
+        distanceBadge.textContent = "Unavailable";
+        distanceDetail.textContent = "No coastal zone loaded";
+      }
       overlayStatus.textContent = `Could not load the coastal zone: ${error.message}`;
       overlayStatus.className = "status-message error";
     } finally {
       if (loadSequence === overlayLoadSequence) {
-        overlayToggle.disabled = false;
+        overlayLoading = false;
+        overlayToggle.disabled = !activeOverlayLayer;
       }
     }
   }
@@ -204,7 +217,7 @@
   }
 
   async function inspectPoint(event) {
-    if (!inspectionEnabled || !overlayCatalog || !selectedConfiguration) {
+    if (!inspectionEnabled || overlayLoading || !overlayCatalog || !selectedConfiguration) {
       return;
     }
     const requestSequence = ++inspectionSequence;

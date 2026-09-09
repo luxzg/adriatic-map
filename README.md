@@ -11,10 +11,10 @@ geographic data.
 
 ## Status
 
-Version 0.2.1 provides five reviewed distance overlays, user-selectable overlay color,
-and an opt-in point inspector. It also adds readable progress and elapsed-time output
-to the reproducible Python/GDAL generation workflow and uses `#0e0af5` as the default
-overlay color. See
+Version 0.2.2 provides five precomputed distance overlays, user-selectable overlay
+color, and an opt-in point inspector. It fixes distance-switching state, geographic
+edge clipping, and topology-safe GeoJSON rounding. The default color remains
+`#0e0af5`. See
 [PROJECT_OUTLINE.md](PROJECT_OUTLINE.md) for the v1 scope and [docs/DATA.md](docs/DATA.md)
 for the exact data method and limitations.
 
@@ -69,6 +69,11 @@ not supported or planned.
 
 ## Build and test
 
+Full testing requires Go 1.26+, Python 3 with GDAL 3.10+ bindings, and Node.js 18+
+(no npm packages). Python/GDAL are needed for tests even without regenerating data.
+Building or running the application alone needs only Go. See the
+[prerequisite instructions](PROJECT_SETUP.md#gis-maintainer-prerequisites).
+
 On Linux, run the complete test/vet/check workflow and build both platform binaries:
 
 ```bash
@@ -97,7 +102,7 @@ The basemap requires internet access. Planning and deeper setup are documented i
 ## Regenerate geographic data
 
 End users do not need GIS software. Maintainers regenerating the overlays need Python
-3, GDAL command-line tools and Python bindings, `curl`, and about 1 GB for the ignored
+3, GDAL 3.10+ with matching Python bindings, `curl`, and about 1 GB for the ignored
 source archive:
 
 ```bash
@@ -146,6 +151,14 @@ local rules, and current official sources must be checked separately.
 Inspection reports a band such as “more than 3 NM and within 6 NM,” not an exact
 distance. A point outside every marine overlay may be more than 20 NM from mapped
 land, on land, or outside the covered region.
+
+Changing distance clears the inspection result and marker; click again to inspect
+against the new selection. While a zone loads, the previous zone remains visible
+with its previous badge and metadata, and inspection is paused. If loading fails,
+the selector returns to the last successfully loaded zone and an error is shown.
+
+OpenSeaMap was assessed as a possible visual seamark overlay, but is not integrated.
+See [the assessment](docs/DATA.md#openseamap-assessment) for its usefulness and limits.
 
 ## AI assistance
 
