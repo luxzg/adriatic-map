@@ -28,6 +28,14 @@ coverage.out
 .gocache/
 .gomodcache/
 
+# Development-only npm/browser tooling and synthetic test artifacts
+node_modules/
+.build/
+playwright-report/
+test-results/
+playwright/.auth/
+.npm-cache/
+
 # Python GIS tooling: local environments, caches, and reports
 .venv/
 venv/

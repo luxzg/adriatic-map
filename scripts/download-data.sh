@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 destination="$project_root/data/raw/land-polygons-split-4326.zip"
 partial="$destination.part"
 source_url="https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip"

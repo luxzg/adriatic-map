@@ -28,13 +28,14 @@
     minZoom: 5,
     maxBounds: L.latLngBounds([37, 8], [48, 23]).pad(0.2),
   });
+  map.zoomControl.setPosition("bottomleft");
 
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
   }).addTo(map);
 
-  L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
+  L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
   map.fitBounds(DALMATIA_BOUNDS, { padding: [18, 18] });
   map.createPane("coastalZone");
   map.getPane("coastalZone").style.zIndex = 450;

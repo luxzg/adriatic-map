@@ -1,0 +1,17 @@
+{
+  "name": "adriatic-map-validation",
+  "private": true,
+  "description": "Development-only browser validation; not shipped in the Go executable",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node web/map-tools.test.js && node web/app.test.js",
+    "test:browser": "node scripts/test-browser.mjs",
+    "check:security": "./scripts/security-check.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

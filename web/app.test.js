@@ -28,6 +28,7 @@ async function application(failedDistances = []) {
   const panes = new Map();
   const tileLayers = [];
   const map = {
+    zoomControl: { setPosition() {} },
     handlers: {},
     fitBounds() {},
     createPane(name) { panes.set(name, { style: {} }); },

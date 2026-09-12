@@ -44,7 +44,7 @@ select {
   top: 1rem;
   left: 1rem;
   width: min(24rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 5rem);
+  max-height: calc(100vh - 13rem);
   overflow-y: auto;
   padding: 1rem;
   border: 1px solid var(--border);
@@ -297,13 +297,17 @@ h1 {
   max-width: calc(100vw - 1rem);
 }
 
+.leaflet-bottom.leaflet-left {
+  bottom: 5.5rem;
+}
+
 @media (max-width: 640px) {
   .map-panel {
     top: 0.55rem;
     left: 0.55rem;
     width: calc(100vw - 1.1rem);
     padding: 0.8rem;
-    max-height: calc(100vh - 4.8rem);
+    max-height: calc(100vh - 13rem);
   }
 
   .option-grid {
@@ -312,7 +316,7 @@ h1 {
 
   .navigation-notice {
     right: 0.5rem;
-    bottom: 1.7rem;
+    bottom: 3rem;
     max-width: calc(100vw - 1rem);
     text-align: left;
   }

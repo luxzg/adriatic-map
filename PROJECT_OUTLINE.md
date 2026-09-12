@@ -89,6 +89,9 @@ Automated checks should cover at least:
 - Coordinate quantization retains valid geometry after reloading the written file.
 - Failed and out-of-order distance loads cannot relabel old geometry; changing bands
   clears existing and in-flight inspection results.
+- Source-run and release browser tests render real overlay pixels with synthetic
+  tiles, exercise controls on desktop/mobile, keep attribution clickable, and test
+  loading/outage recovery. Online security and provider checks remain separate.
 - Projection/buffering error is measured against geodesic reference samples near the
   northern, southern, eastern, and western limits.
 - Simplification retains a curated sample of small Adriatic islands/islets and stays

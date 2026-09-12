@@ -2,6 +2,25 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.3.1 - 2026-09-12 16:55 CEST
+
+- Added a durable monthly tooling/security review policy and dated results; verified
+  supported Go patches 1.26.8/1.27.1 and retained the module minimum at 1.26.
+- Added project-local pinned Playwright/lockfile and matching cached Chromium,
+  real source-run/release desktop/mobile tests, screenshots, synthetic tile/failure
+  fixtures, process-group cleanup, and separate opt-in live-provider checks.
+- Fixed panel-covered zoom buttons and scale/disclaimer overlap exposed by browser
+  testing; keep controls accessible on short mobile screens.
+- Added Go Linux/Windows vulnerability checks and npm audit including dev dependencies,
+  with non-clean handling of failed/offline scans and synthetic gate regressions.
+- Added ShellCheck, explicit empty shell assignments, Go format checks, Leaflet
+  SHA-256 verification, lockfile consistency, and compiler/runtime version evidence.
+- Documented root-only deployment, scanner coverage limits, ignored browser artifacts,
+  and manual replacement of old binaries. No geographic data was regenerated.
+- Passed full standard tests (including 1,353 source classifications), 18 deterministic
+  browser cases, three separate live-provider checks, both Go security target scans,
+  npm audit with zero findings, both release builds, and Linux runtime smoke.
+
 ## 0.3.0 - 2026-09-09 18:18 CEST
 
 - Added the user-approved OpenSeaMap Seamarks layer, enabled on every page load with

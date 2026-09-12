@@ -23,6 +23,7 @@ Before changing code, data, build scripts, or workflow, read in full:
 8. `LICENSE`
 9. `THIRD_PARTY_NOTICES.md`
 10. `INITIAL_PROMPT.md` for historical context only
+11. `docs/MAINTENANCE.md` for tooling, security, browser, and release work
 
 The generic `codex-coding-rules` rulebook also applies. Current user instructions
 override these files.
@@ -99,6 +100,12 @@ Current application commands:
 - Run on a chosen loopback port: `./scripts/run.sh -listen 127.0.0.1:<port>`
 - Run on an automatically selected free port: `./scripts/run.sh -listen 127.0.0.1:0`
 - Build and smoke-test the embedded application: `./scripts/smoke-test.sh`
+- Review upstream tool versions (online): `./scripts/tooling-report.sh`
+- Scan Go targets and all npm dependencies (online): `./scripts/security-check.sh`
+- Test real source-run/release browsers with synthetic tiles: `./scripts/test-browser.sh`
+- Opt-in public-provider browser check: `./scripts/test-browser.sh --live`
+- Reproduce development-only browser dependencies: `npm ci`
+- Verify/download matching Chromium: `npx playwright install chromium`
 
 ## Standard-command policy
 
@@ -124,8 +131,19 @@ Current application commands:
 - Keep long-running generation visibly active: preserve per-band phase messages,
   one-blank-line band separation, per-band generation/validation timing, and total
   elapsed time. Do not emit thousands of per-source-polygon progress lines.
-- Standard tests require Python/GDAL 3.10+ even without regeneration; Node.js 18+
-  is required for full JavaScript validation. Do not report skipped tests as passing.
+- Standard tests require Python/GDAL 3.10+ and ShellCheck. Use supported Node.js
+  22+ and local Playwright/Chromium for full validation. Never count skips as passes.
+- Follow `docs/MAINTENANCE.md`: during other work, prompt the user if a tool/security
+  review is about a month old. Do not schedule unattended upgrades or install system
+  tools/OS libraries. Keep Go's minimum language version independent of compiler patches.
+- Keep failed/offline vulnerability scans distinct from clean results and uncalled
+  advisories distinct from reachable findings. Include npm development dependencies.
+- Browser tests must own isolated synthetic contexts and free-port server process
+  groups. No user services/profiles or private state. Keep artifacts ignored and
+  live tile checks explicitly opt-in. Do not weaken CSP for test convenience.
+- Do not run release, smoke, and browser helpers concurrently: all write `dist/`.
+  After compiler updates rebuild both binaries, verify build/runtime versions, and
+  ask the user to replace any separate running instance; no managed deployment exists.
 - Clip output in WGS84 after metric simplification. Do not transform only rectangle
   corners and assume the projected straight edges preserve longitude/latitude bounds.
 - Use topology-preserving coordinate precision before GeoJSON serialization, then
@@ -145,9 +163,23 @@ limited to the actual tile host; do not allow remote scripts or broad HTTPS wild
 
 ## Project observations
 
+- The 0.3.1 maintenance pass uses Go 1.26.8 without changing `go.mod`'s 1.26 minimum.
+  Playwright is local/pinned; its matching Chromium was already cached on the laptop.
+  Real browser tests exposed hidden zoom controls and scale/disclaimer overlap;
+  preserve the lower-left controls and reserved panel height on short screens.
+- Version 0.3.1 passed 18 deterministic browser cases across source/release modes
+  and three viewport sizes, plus three opt-in live-provider checks on Linux.
+  Screenshots were reviewed; native Windows and physical-device testing remain manual.
+- Leaflet's official CSS hash uses CRLF, while the tracked file uses LF. Normalize
+  line endings for integrity comparison; do not treat that alone as content drift.
+  Leaflet is vendored, so npm audit does not scan it. Review it separately.
+- A `go run` launcher can exit before its app child; process-group cleanup and an
+  actual health-endpoint closure check prevent leftover test servers. Leaflet zoom
+  does not necessarily change the map-pane transform: assert tile zoom/pixels,
+  and use the transform to verify panning, not zooming.
 - The 0.3.0 seamark pass passed the full automated suite and Linux runtime smoke test;
-  both platform binaries were rebuilt. Its rendered-browser/mobile appearance and
-  Windows runtime remain unverified by an actual browser/Windows test in this session.
+  both platform binaries were rebuilt. Browser/mobile appearance was unverified at
+  that time; the 0.3.1 browser checks above supersede that gap. Windows remains manual.
 - The 0.2.2 correction pass regenerated all five overlays on 2026-09-09 in 7m 49s,
   with 1,353 source classifications and zero mismatches, using the same raw archive.
   New output statistics and tool versions are in `docs/DATA.md` and metadata.

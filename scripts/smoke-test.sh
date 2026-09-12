@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 temporary_directory=$(mktemp -d "${TMPDIR:-/tmp}/adriatic-map-smoke.XXXXXX")
 server_pid=""
 
@@ -12,7 +12,9 @@ cleanup() {
     fi
     rm -r -- "$temporary_directory"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 cd "$project_root"
 ./scripts/build-release.sh
@@ -57,6 +59,8 @@ curl --fail --silent --show-error "${application_url}data/NOTICE.md" \
     --output "$temporary_directory/NOTICE.md"
 
 grep -F '"status":"ok"' "$temporary_directory/health.json" >/dev/null
+expected_version=$(./dist/adriatic-map-linux-amd64 -version)
+grep -F "\"version\":\"$expected_version\"" "$temporary_directory/health.json" >/dev/null
 grep -F 'Informational visualization only.' "$temporary_directory/index.html" >/dev/null
 grep -F '"generated": true' "$temporary_directory/metadata.json" >/dev/null
 grep -F '"default_nautical_miles": 6' "$temporary_directory/overlays.json" >/dev/null

@@ -5,6 +5,20 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-09-12 — Tooling, security, and browser workflow 0.3.1
+
+- Verified installed/upstream versions; retained Go's 1.26 minimum and rebuilt both
+  platform binaries with Go 1.26.8. No global/system tools or data were changed.
+- Added local locked Playwright using already cached matching Chromium, isolated
+  source-run/release browser tests, screenshots, and separate opt-in live checks.
+- Added Go Linux/Windows reachability scans, npm audit including dev dependencies,
+  ShellCheck, integrity/lockfile checks, and synthetic failed-scan regressions.
+- Fixed hidden zoom controls and scale/disclaimer overlap found by rendered tests.
+- Documented monthly review, installation/downloads, scope gaps, dated scan results,
+  root-only deployment, process cleanup, and user-owned binary replacement.
+- Passed the full suite, 18 deterministic browser cases, three live-provider checks,
+  zero-finding Go/npm scans, both builds, and Linux runtime health/resource smoke.
+
 ### 2026-09-09 — OpenSeaMap visual seamarks 0.3.0
 
 - Added the approved default-enabled Seamarks toggle using the existing Leaflet UI.

@@ -10,6 +10,9 @@ This file records the approved and implemented setup.
 - Repository initialized on `main`, with the public `origin` configured and pushed
 - Initial tools (2026-08-22): Git 2.53.0, Go 1.26.0, Python 3.13.12, GDAL 3.12.3
 - GIS regeneration tools (2026-09-09): Python 3.14.7, GDAL 3.13.3, PROJ 9.8.1
+- Tooling review (2026-09-12): Go 1.26.8, Node 22.23.2, npm 10.9.8, ShellCheck
+  0.11.0, govulncheck 1.8.0, Playwright 1.63.0. See the durable
+  [maintenance workflow and results](docs/MAINTENANCE.md).
 - GeoPandas/Shapely/pyproj are not required; use the GDAL bindings directly
 - Project language: English exclusively
 - Project license: GPL-3.0-or-later, excluding third-party and OSM-derived material
@@ -65,6 +68,9 @@ These repeated commands have checked-in helper scripts and have been verified lo
 ./scripts/run.sh -listen 127.0.0.1:9000
 ./scripts/run.sh -listen 127.0.0.1:0
 ./scripts/smoke-test.sh
+./scripts/tooling-report.sh
+./scripts/security-check.sh
+./scripts/test-browser.sh
 ```
 
 The test script uses ignored project-local Go build/module caches, runs synthetic GIS
@@ -72,7 +78,9 @@ tests, validates all five tracked overlays against the raw source when it is ava
 runs all Go tests and `go vet`, tests the point-in-overlay logic, real band samples,
 and application event handlers when Node.js is available, and checks the working
 diff for whitespace errors. A missing Node.js prints an explicit skip warning;
-install Node.js 18+ for full validation. No npm dependencies are needed. The
+install supported Node.js 22+ for full validation. ShellCheck is required alongside
+POSIX syntax checks; Go formatting is checked without modifying files. Browser
+tests separately require `npm ci` and `npx playwright install chromium`. The
 release script cross-builds Linux amd64 and Windows amd64 binaries into ignored
 `dist/` and prints SHA-256 checksums. The server binds only to loopback by default and
 opens the system browser; use `-open=false` in automated or headless environments.
@@ -91,6 +99,9 @@ passes application flags through unchanged, so the listen address is configurabl
 no test needs to assume that a fixed port is free. The smoke helper builds the release
 binaries, starts the Linux binary on port `0`, verifies all embedded runtime resources,
 compares every served overlay byte-for-byte with its tracked file, and shuts down.
+It also verifies runtime health matches the built version. The builder prints the
+compiler/build information for both targets. Run build, smoke, and browser helpers
+sequentially because they share the ignored release output paths.
 
 Python GIS code uses package-relative imports. Invoke it through the checked-in helpers
 or from the repository root as `python3 -m tools.<module>`; direct file invocation can
@@ -157,7 +168,9 @@ For the 0.2.2 correction pass, manually check:
 
 Use a hard refresh or a new free port after replacing a running binary to avoid
 reusing the previous version's cached data. The automated application-handler tests
-use a mock DOM/Leaflet environment; they are not rendered-browser tests.
+use a mock DOM/Leaflet environment. Version 0.3.1 additionally provides actual
+Chromium source-run and release tests with synthetic tiles and screenshots;
+see `docs/MAINTENANCE.md` for scope and remaining manual checks.
 
 For version 0.3.0, also check that Seamarks starts checked on every page load, shows
 symbols when zoomed into a mapped harbour/coastal area, and can be hidden without

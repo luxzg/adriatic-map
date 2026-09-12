@@ -11,6 +11,18 @@ release archive and vendored under `web/vendor/leaflet/`.
 - License: BSD 2-Clause; the verbatim license is at
   `web/vendor/leaflet/LICENSE`
 
+The 2026-09-12 integrity test uses the upstream download page's SHA-256 values
+for JS/CSS. CSS comparison normalizes LF to the upstream CRLF line endings.
+
+## Development-only Playwright
+
+Playwright 1.63.0 and its dependencies are pinned by `package-lock.json` for browser
+validation. Playwright is Apache-2.0 licensed; installed notices are under
+`node_modules/`. Its separately installed Chromium build carries its own bundled
+third-party notices. Neither Playwright nor Chromium is shipped in the Go binary.
+See [Playwright source/license](https://github.com/microsoft/playwright) and
+`docs/MAINTENANCE.md` for downloads, reproducibility, and artifact policy.
+
 ## OpenStreetMap
 
 OpenStreetMap basemap and geographic data attribution and licensing are documented

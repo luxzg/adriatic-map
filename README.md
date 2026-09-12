@@ -11,7 +11,9 @@ geographic data.
 
 ## Status
 
-Version 0.3.0 adds an online OpenSeaMap Seamarks layer, enabled by default with an
+Version 0.3.1 adds repeatable security/browser validation and keeps zoom controls
+clear of the panel on desktop and short mobile screens. The online OpenSeaMap
+Seamarks layer remains enabled by default with an
 independent toggle. It retains the five precomputed distance overlays, color controls,
 opt-in inspector, and the 0.2.2 state/geometry corrections. The default overlay color
 remains `#0e0af5`. See
@@ -75,8 +77,10 @@ connectivity returns. Offline tile packaging is not supported or planned.
 
 ## Build and test
 
-Full testing requires Go 1.26+, Python 3 with GDAL 3.10+ bindings, and Node.js 18+
-(no npm packages). Python/GDAL are needed for tests even without regenerating data.
+Full testing requires a supported Go compiler (module minimum 1.26), Python 3 with
+GDAL 3.10+ bindings, ShellCheck, and supported Node.js 22+ with npm. Browser tests
+use project-local Playwright and matching Chromium; security checks use govulncheck.
+Python/GDAL are needed for tests even without regenerating data.
 Building or running the application alone needs only Go. See the
 [prerequisite instructions](PROJECT_SETUP.md#gis-maintainer-prerequisites).
 
@@ -84,7 +88,8 @@ On Linux, run the complete test/vet/check workflow and build both platform binar
 
 ```bash
 ./scripts/test.sh
-./scripts/build-release.sh
+./scripts/test-browser.sh
+./scripts/security-check.sh
 ./scripts/smoke-test.sh
 ```
 
@@ -92,6 +97,12 @@ Outputs are written to ignored `dist/`:
 
 - `adriatic-map-linux-amd64`
 - `adriatic-map-windows-amd64.exe`
+
+Install browser dependencies with `npm ci` and `npx playwright install chromium`.
+These are development-only; the executable still needs no npm or Python setup.
+See [maintenance and monthly checks](docs/MAINTENANCE.md) for scanner installation,
+deterministic versus live tests, dated results, and replacing an old running binary
+after a Go update. Run release-writing helpers sequentially, not in parallel.
 
 On Windows PowerShell with Go installed:
 
