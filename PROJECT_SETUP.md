@@ -37,7 +37,20 @@ The five reviewed generated overlays total about 5.4 MB and are tracked with the
 metadata, a runtime manifest, and an ODbL notice. Raw OSM downloads, local
 environments, build outputs, secrets, and intermediates are ignored by `.gitignore`.
 
-## Implementation workflow
+## Current task workflow
+
+Follow the installed coding skill and `AGENTS.md`; the documentation alignment
+baseline is revision 2026-09-12.2. Execution work uses the relevant validation gates
+in `docs/MAINTENANCE.md`. Documentation-only work uses document/diff review without
+builds, tests, installs, deployments, or version bumps unless separately authorized.
+An answer-only request does not authorize edits. Current user restrictions also
+override the usual per-pass commit/push workflow.
+
+Keep each routine command separate. Existing helper approvals apply only within
+their reviewed scope; materially changed targets or side effects require review.
+Do not bypass permission denials with another command wrapper or tool.
+
+## Initial implementation sequence (completed; historical)
 
 1. Keep these docs synchronized with implementation and verify license/data notices.
 2. Initialize Git on `main`; configure and verify the supplied `origin`; review and,
@@ -51,7 +64,8 @@ environments, build outputs, secrets, and intermediates are ignored by `.gitigno
 7. Update docs/status/changelog, review the full diff, then commit and push each
    coherent pass as requested.
 
-These repeated commands have checked-in helper scripts and have been verified locally.
+The commands below have checked-in helpers and prior local validation recorded in
+the changelog. Reading or updating these docs does not rerun that validation.
 
 ## Verified application commands
 
@@ -87,8 +101,10 @@ opens the system browser; use `-open=false` in automated or headless environment
 
 The data-generation helper separates each band with one blank line, identifies the
 active GIS phase, reports generation and validation time for each band, and reports
-total elapsed time after all five bands complete. Timing uses whole seconds at the
-shell level and tenths of a second for the internal GIS phases.
+total elapsed time after all five bands complete. Timing uses a monotonic clock,
+whole seconds for the orchestration and tenths of a second for internal GIS phases.
+All bands and metadata are staged and validated before publication; see
+`docs/DATA.md` for retained prior datasets and explicit interruption recovery.
 
 The user ran and accepted the complete helper on Linux on 2026-08-22. All five bands
 generated and validated in 7m 22s with zero validation mismatches. Overlay geometry and
@@ -100,8 +116,17 @@ no test needs to assume that a fixed port is free. The smoke helper builds the r
 binaries, starts the Linux binary on port `0`, verifies all embedded runtime resources,
 compares every served overlay byte-for-byte with its tracked file, and shuts down.
 It also verifies runtime health matches the built version. The builder prints the
-compiler/build information for both targets. Run build, smoke, and browser helpers
-sequentially because they share the ignored release output paths.
+compiler/build information for both targets. Browser and smoke helpers now build into
+unique ignored `.build/test-build.*` directories, clean them up on success/failure/
+interruption, and never write `dist/`. Their Linux process-group runner requires
+Node.js 22+. Only `build-release.sh` writes release binaries to `dist/`; do not use
+a user-deployed tree for testing. Browser invocations remain sequential because
+screenshots and logs share `.build/browser/` paths.
+
+The internal `build-release.sh --test-output EXISTING_TEST_DIRECTORY` mode accepts
+only an existing direct, non-symlink `.build/test-build.*` directory created by the
+test runner, with no existing binary destinations. Ordinary users should invoke
+the smoke/browser helpers rather than construct this internal path themselves.
 
 Python GIS code uses package-relative imports. Invoke it through the checked-in helpers
 or from the repository root as `python3 -m tools.<module>`; direct file invocation can
@@ -114,6 +139,10 @@ Shapely, pyproj, a database, or a Python virtual environment. Python 3 and **GDA
 3.10 or newer with matching Python bindings and GEOS support** are required for
 both the standard tests and generation. `Geometry.GeodesicLength()` was introduced
 in [GDAL 3.10](https://gdal.org/en/stable/api/vector_c_api.html).
+
+The generation/publication coordinator uses POSIX file locking and same-filesystem
+directory renames; its supported maintainer workflow is Linux. This does not change
+the standalone application's Linux/Windows targets.
 
 On Debian/Ubuntu releases whose repositories provide GDAL 3.10+, install missing
 prerequisites manually:
@@ -152,6 +181,10 @@ emulation—were considered suitable for this informational application. The use
 accepted version 0.2.0 distance switching, color selection, and opt-in point
 inspection on Linux. The Windows binary is cross-built automatically but has not yet
 been run on Windows.
+
+On 2026-09-12 the user confirmed that the new 0.3.1 build runs and works. This
+general report does not establish the running `/healthz` version or completion of
+each targeted checklist below. Preserve those checks until explicitly confirmed.
 
 For the 0.2.2 correction pass, manually check:
 
@@ -197,5 +230,6 @@ layer order, error isolation, attribution configuration, and narrowly scoped CSP
 ## Git repository
 
 The repository uses `main`, is connected to the public GitHub `origin`, and is pushed
-after each tested coherent pass. Generated release binaries remain ignored and are
-intended for a later explicit GitHub Release rather than Git history.
+after each tested coherent pass when authorized for the current task. Explicit
+no-commit/no-push requests override that workflow. Generated release binaries remain
+ignored and are intended for a later explicit GitHub Release rather than Git history.

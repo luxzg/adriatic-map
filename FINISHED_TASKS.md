@@ -5,6 +5,42 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-09-12 — Accepted workflow improvements 0.3.2
+
+- Completed P1 test-build isolation: smoke/browser use owned temporary binaries,
+  preserve `dist/`, and share group-wide cleanup with listener-closure verification.
+  Synthetic regressions cover failed spawn/command, timeout, orphaned child, repeated
+  signals, in-flight allocation, unrelated listeners, and release-file preservation.
+- Completed P2 GIS publication safety: complete-set staging/source validation, path
+  and free-space checks, atomic file writes, retained prior dataset, durable journal,
+  and explicit interrupted-publication resume. Added real tiny five-band generation
+  and failure/SIGKILL recovery fixtures; no accepted/raw dataset was changed.
+- Completed P2 interaction review: expanded real source/release keyboard, focus,
+  loading/error, racing-response, and inspection-cancellation coverage. Existing
+  runtime behavior passed; no production UI change was needed. Preserved the old
+  handler tests and added two lifecycle cases.
+- Recorded the user's coastline goal: improve display, all five band geometries,
+  and analysis/click-to-check. The future source/implementation assessment remains
+  in `TODO.md`; exact-distance calculations and a new runtime stack were not inferred.
+- Included the preceding rulebook-alignment documentation in the same requested
+  coherent commit, keeping its distinct history entry. Validation results are
+  recorded in `docs/MAINTENANCE.md`; native Windows remains manual.
+
+### 2026-09-12 — Documentation alignment and user feedback
+
+- Reread the installed skill, full rulebook, validation/operations reference, and
+  critical project documentation; confirmed skill revision 2026-09-12.2.
+- Clarified task modes, current tool/permission checks, helper approval boundaries,
+  staging safety, test-output ownership, and evidence limits while preserving the
+  small-app exceptions, licensing, non-goals, and historical validation records.
+- Preserved the pending coastline reminder and route-viewer's read-only restriction;
+  recorded the unresolved display-versus-preprocessing choice, without changing data.
+- Recorded the user's report that the new 0.3.1 build runs and works; targeted health,
+  scenario, and native Windows checks remain open rather than inferred as complete.
+- Added prioritized future helper/regression reviews to `TODO.md`. Documentation
+  only: no code/configuration inspection, implementation, build, test, install,
+  deployment, commit, push, or application-version change in this pass.
+
 ### 2026-09-12 — Tooling, security, and browser workflow 0.3.1
 
 - Verified installed/upstream versions; retained Go's 1.26 minimum and rebuilt both

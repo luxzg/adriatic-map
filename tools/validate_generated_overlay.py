@@ -12,6 +12,7 @@ import sys
 from osgeo import gdal, ogr
 
 from tools import build_coastal_buffer as coastal
+from tools.safe_files import atomic_json, preflight_outputs, regular_file
 
 CORRIDOR_SAMPLE = (16.27, 43.12)
 MARINE_SAMPLES = (
@@ -237,6 +238,10 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = parse_arguments(argv or sys.argv[1:])
+    regular_file(arguments.overlay)
+    regular_file(arguments.metadata)
+    if arguments.update_metadata:
+        preflight_outputs(arguments.source, [arguments.overlay, arguments.metadata], replace=True)
     metadata = json.loads(arguments.metadata.read_text(encoding="utf-8"))
     if coastal.sha256_file(arguments.source) != metadata["source_sha256"]:
         raise ValueError("source checksum does not match generation metadata")
@@ -269,17 +274,7 @@ def main(argv: list[str] | None = None) -> int:
         metadata["validated_at"] = datetime.now(timezone.utc).isoformat(
             timespec="seconds"
         )
-        with arguments.metadata.open(
-            "w", encoding="utf-8", newline="\n"
-        ) as destination:
-            json.dump(
-                metadata,
-                destination,
-                indent=2,
-                sort_keys=True,
-                ensure_ascii=False,
-            )
-            destination.write("\n")
+        atomic_json(arguments.metadata, metadata, replace=True)
     print(
         f"validated {buffer_nautical_miles:g} NM across "
         f"{validation['grid_points_checked']} grid points with "

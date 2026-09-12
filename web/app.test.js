@@ -182,6 +182,21 @@ test("out-of-order distance responses cannot overwrite the latest selection", as
   assert.equal(app.element(".distance-badge").textContent, "20 NM");
 });
 
+test("a late failed distance response cannot replace the latest successful state", async () => {
+  const app = await application([12]);
+  const release = app.hold(12);
+  await app.select(12);
+  await app.select(20);
+  const summary = app.element("#data-summary").textContent;
+  await release();
+  assert.deepEqual(app.visibleDistances(), [20]);
+  assert.equal(app.element("#distance-select").value, "20");
+  assert.equal(app.element(".distance-badge").textContent, "20 NM");
+  assert.equal(app.element("#overlay-status").textContent, "20 NM coastal zone loaded.");
+  assert.equal(app.element("#data-summary").textContent, summary);
+  assert.equal(app.element("#overlay-toggle").disabled, false);
+});
+
 test("switching bands invalidates an inspection still awaiting data", async () => {
   const app = await application();
   const release = app.hold(20);
@@ -192,6 +207,22 @@ test("switching bands invalidates an inspection still awaiting data", async () =
   await release();
   assert.equal(app.markerCount(), 0);
   assert.match(app.element("#inspect-result").textContent, /Select a map point/);
+});
+
+test("disabling inspection ignores its in-flight completion and supports reuse", async () => {
+  const app = await application();
+  const release = app.hold(20);
+  app.toggleInspect();
+  await app.inspect();
+  assert.equal(app.element("#inspect-result").textContent, "Loading distance bands…");
+  app.toggleInspect();
+  await release();
+  assert.equal(app.markerCount(), 0);
+  assert.equal(app.element("#inspect-result").textContent, "Inspection is off.");
+  app.toggleInspect();
+  await app.inspect();
+  assert.equal(app.markerCount(), 1);
+  assert.match(app.element("#inspect-result").textContent, /Inside the selected 6 NM/);
 });
 
 test("inspection ignores clicks while a distance switch is pending", async () => {

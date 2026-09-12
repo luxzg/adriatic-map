@@ -29,7 +29,9 @@ final marine area before any display clipping.
    topology-preserving coordinate precision before writing GeoJSON plus metadata.
    Reload and validate the serialized geometry, including small-islet retention.
 9. Run automated geometry, projection-error, clip-edge, corridor, and cross-band
-   sanity tests.
+   sanity tests in an isolated staging directory. Publish the complete five-band
+   set only after all generation and source validation succeeds, retaining the
+   previous dataset. See the publication/recovery workflow below.
 
 The implementation is `tools/build_coastal_buffer.py`, invoked through
 `scripts/generate-data.sh`. The helper builds and validates all five distances; use
@@ -56,6 +58,87 @@ preserves the actual longitude/latitude rectangle; projecting just its four corn
 would replace curved projected edges with straight chords and exclude valid water.
 The rectangle includes parts of adjacent seas as well as the Adriatic; there is no
 separate sea-basin mask.
+
+## Publication and recovery
+
+`./scripts/generate-data.sh "SOURCE LAST-MODIFIED TIMESTAMP"` is the supported
+whole-set regeneration command. The POSIX/Linux maintainer runner
+`tools/generate_data.py` uses Python's standard library plus the existing GDAL
+tools; its process lock uses POSIX `fcntl`. This does not add any end-user runtime
+dependency or change Linux/Windows application support. Do not run generation
+concurrently with builds, source-run launches, validation, Git operations, or other
+writers/readers of the generated directory. An already built executable embeds its
+own dataset and is unaffected.
+
+Before starting, the helper checks the exact source and destination paths, rejects
+symlinks, hard-linked files, parent traversal, unexpected generated files, and
+different filesystems for `data/work/` and `data/generated/`. It requires at least
+64 MiB plus twice the current generated-set size in free staging space, then checks
+the 64 MiB reserve before each band. This is a conservative preflight, not a quota
+or guarantee against another process filling the disk. The source archive is read
+only; its checksum is checked again before publication. Single-band CLI outputs
+must be new distinct files, not existing accepted outputs or the source itself.
+JSON writes use owned same-directory temporary files and publication after flush;
+validation's explicit `--update-metadata` atomically replaces only its metadata.
+
+The helper holds an exclusive process lock at `data/work/generation.lock`, released
+by the operating system even after process death. It generates under
+`data/work/generation-pending/next/`, retaining the existing public file names and
+the unchanged `NOTICE.md` and Go embedding declaration. The catalog is regenerated
+from the fixed 1/3/6/12/20 NM choices. Each band passes source validation before its
+metadata is updated. A final check ties all geometries, distances, source identities,
+validation results, and catalog together. Only then are the files flushed and a
+checksum journal, `generation-pending/ready.json`, published. Per-band phase output,
+blank-line spacing, generation/validation timings, and total elapsed time remain;
+timings now use Python's monotonic clock instead of shell wall-clock subtraction.
+
+Publication renames the previous complete `data/generated/` directory to
+`generation-pending/previous/`, then renames the validated `next/` directory into
+`data/generated/`. It never replaces bands one at a time. On success, the pending
+directory becomes `data/work/generation-complete-<unique-id>/`, preserving the old
+complete set and journal. Nothing automatically deletes these retained sets or
+restores old data; review and explicitly authorize any eventual removal or restore.
+The app's generated-data paths, format, geometry algorithm, and source remain unchanged.
+
+Two portable directory renames are **not one atomic exchange**. There is a brief
+window with no `data/generated/`, and interruption in that window can leave it
+absent. Builds and source-run launches must wait until publication/recovery finishes;
+there must never be a mixed old/new band set. File/directory flushes improve crash
+durability but cannot promise recovery from filesystem corruption or hardware loss.
+Ctrl+C/SIGTERM preserve pending work; a long GDAL native call can delay Python's
+signal handling until that call returns. SIGKILL cannot run cleanup, but the durable
+transaction and released lock permit the same explicit recovery procedure.
+
+If generation stops:
+
+1. Ensure no generation process is still running. Do not start builds or edit/move
+   generated files while resolving the transaction.
+2. If `data/work/generation-pending/ready.json` exists, the complete new set passed
+   validation. To explicitly finish publication, not restore a backup, run:
+
+   ```bash
+   ./scripts/generate-data.sh --resume-publication
+   ```
+
+   This rechecks the complete set's hashes and exact destinations. It handles an
+   interruption before the first rename, between the renames, or after the new set
+   is in place but before transaction archival. Any changed/missing file or unclear
+   state fails closed for manual review; it does not guess which version to keep.
+3. If `ready.json` does not exist, generation never reached validated publication;
+   the accepted directory should remain untouched. Confirm that directory is intact
+   and no `generation-pending/previous/` exists. Preserve the pending directory by
+   explicitly moving it to a new, unused name under `data/work/` after inspection,
+   then rerun the original generation command. There is no partial-band resume:
+   all five bands are generated and validated again. An unexpected `previous/`
+   directory or missing accepted directory requires manual review, not deletion.
+
+`./scripts/test-gis.sh` exercises publication against tiny synthetic project roots:
+complete-set success, failed generation/validation/writes, insufficient space,
+source/destination changes, symlink/collision rejection, concurrent or unfinished
+work, interrupted renames/flushes, and a test-owned publisher killed with SIGKILL
+followed by explicit resume. These tests never regenerate or overwrite the reusable
+raw archive or accepted overlays. The current safety pass has not rerun a full raw
+source regeneration; the 0.2.2 dataset and its historical evidence below are unchanged.
 
 ## Current 0.2.2 output snapshot
 

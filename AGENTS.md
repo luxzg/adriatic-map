@@ -11,7 +11,7 @@ location is technically necessary for a test or data record.
 
 ## Read first
 
-Before changing code, data, build scripts, or workflow, read in full:
+Before changing code, data, documentation, build scripts, or workflow, read in full:
 
 1. `AGENTS.md`
 2. `README.md`
@@ -24,9 +24,35 @@ Before changing code, data, build scripts, or workflow, read in full:
 9. `THIRD_PARTY_NOTICES.md`
 10. `INITIAL_PROMPT.md` for historical context only
 11. `docs/MAINTENANCE.md` for tooling, security, browser, and release work
+12. `FINISHED_TASKS.md`
 
-The generic `codex-coding-rules` rulebook also applies. Current user instructions
-override these files.
+The installed `codex-coding-rules` skill and its full `references/AGENT_RULES.md`
+also apply, together with applicable sections of
+`references/VALIDATION_AND_OPERATIONS.md`. Documentation was aligned with revision
+**2026-09-12.2** on 2026-09-12; reread the installed skill when requested or updated.
+Current user instructions override these files, subject to system/developer rules.
+Treat `INITIAL_PROMPT.md` and old changelog entries as history, not new authority.
+
+## Task scope and permissions
+
+- Determine the current mode before acting: execution, documentation-only, or
+  answer-only. Skill invocation alone does not authorize implementation, installs,
+  deployment, Git mutations, or a broader review. Honor explicit read restrictions.
+- For documentation-only work, edit only authorized documentation, review its diff
+  and consistency, and report that runtime validation was not performed. Do not
+  invoke build/test/install/release helpers or bump the app version unless the user
+  explicitly expands the task. Answer-only work does not authorize edits.
+- Check the currently exposed tools, working directory, filesystem/network limits,
+  and approval mechanism instead of carrying forward old capability assumptions.
+  Use scoped approval requests when permitted; never route around a denied action
+  through another interpreter, wrapper, tool, host, or directory.
+- `/home/luka/dev/route_viewer` is a read-only reference when the user places it in
+  scope. No edits, installs, builds, tests, service operations, Git mutations, or
+  other writes there. Access does not authorize copying code or publishing private
+  reference material. A documentation-only review does not authorize code inspection.
+- Keep one coordinator responsible for integration and final review if bounded
+  delegation is authorized and useful. Delegate only within the same task scope,
+  with explicit ownership; do not parallelize conflicting edits or shared outputs.
 
 ## Approved implementation direction
 
@@ -51,6 +77,15 @@ Do not reopen these as routine suggestions. The embedded application and overlay
 locally, but the OSM background and OpenSeaMap seamarks require internet access and
 may show missing tiles when offline. Point inspection remains a precomputed-band
 membership check; do not add exact on-click distance calculation.
+
+The user clarified on 2026-09-12 that future coastline work should improve visual
+coastline detail, all five generated distance bands, and analysis such as the existing
+click-to-check tool. This resolves the display-versus-preprocessing question; source
+selection and implementation still require assessment under `TODO.md`. It does not
+authorize an exact-distance tool, new runtime map stack, or source replacement in
+the 0.3.2 workflow pass. Preserve the other non-goals. Fixed English UI text and the small
+approved set of controls/defaults are intentional; do not introduce localization,
+a configuration framework, or another map stack solely to satisfy generic guidance.
 
 ## Public-repository and data safety
 
@@ -83,8 +118,10 @@ membership check; do not add exact on-click distance calculation.
 - Documentation-only changes do not bump the application version.
 - Use SemVer beginning at `0.1.0`, with at least a patch bump for each coherent
   code/release pass.
-- Before reporting completion, run the documented format/test/build commands, then
-  review `git status --short` and the full diff.
+- For execution changes, run the relevant documented format/test/build commands
+  before reporting completion; identify failures, skips, and remaining manual work.
+  For documentation-only changes, use document/diff review instead. Review
+  `git status --short` and the full authorized diff in either editing mode.
 
 Current application commands:
 
@@ -93,6 +130,8 @@ Current application commands:
 - Check GIS prerequisites: `python3 -m tools.check_gis`
 - Download the ignored land source: `./scripts/download-data.sh`
 - Generate all reviewed overlays: `./scripts/generate-data.sh "<source timestamp>"`
+- Finish an interrupted, already validated publication after reviewing its journal:
+  `./scripts/generate-data.sh --resume-publication` (see `docs/DATA.md`)
 - Validate one distance against the local raw source:
   `./scripts/validate-data.sh <1|3|6|12|20>`
 - Build Linux and Windows release binaries: `./scripts/build-release.sh`
@@ -112,6 +151,9 @@ Current application commands:
 - Prefer the project commands above so each safe recurring command can receive one
   narrowly scoped approval. Do not replace them with long shell one-liners, unusual
   command chains, manually assembled background processes, or arbitrary fixed ports.
+- A saved approval is not unlimited authority: review a helper's targets and side
+  effects after material changes before relying on an earlier approval. Do not add
+  arbitrary-command passthrough or privileged installation to an approved helper.
 - Issue routine approved commands as separate tool calls. In particular, do not join
   `git add`, `git status`, `git diff`, `git commit`, `git push`, tests, or builds with
   `&&`, `;`, pipelines, shell wrappers, or similar operators merely for convenience.
@@ -128,6 +170,8 @@ Current application commands:
   and read the selected port from the startup message.
 - Keep generated caches under the ignored project-local cache directories established
   by the helpers. Do not construct one-off cache/environment commands unless debugging.
+  The documented normal-user govulncheck installation and reusable Playwright Chromium
+  user cache are intentional exceptions; do not relocate or reinstall them by default.
 - Keep long-running generation visibly active: preserve per-band phase messages,
   one-blank-line band separation, per-band generation/validation timing, and total
   elapsed time. Do not emit thousands of per-source-polygon progress lines.
@@ -141,15 +185,29 @@ Current application commands:
 - Browser tests must own isolated synthetic contexts and free-port server process
   groups. No user services/profiles or private state. Keep artifacts ignored and
   live tile checks explicitly opt-in. Do not weaken CSP for test convenience.
-- Do not run release, smoke, and browser helpers concurrently: all write `dist/`.
+- Browser and smoke helpers build only into owned `.build/test-build.*` directories,
+  clean them up, and never write `dist/`. Keep browser runs sequential because their
+  screenshot/log paths are shared. Only explicit release builds write `dist/`; do not
+  overwrite a user-deployed output tree for testing.
   After compiler updates rebuild both binaries, verify build/runtime versions, and
   ask the user to replace any separate running instance; no managed deployment exists.
+  Keep module minimum, compiler, built artifact, and running version distinct.
+  Rebuilding to verify the finalized version does not itself require another bump.
 - Clip output in WGS84 after metric simplification. Do not transform only rectangle
   corners and assume the projected straight edges preserve longitude/latitude bounds.
 - Use topology-preserving coordinate precision before GeoJSON serialization, then
   validate the written geometry. Decimal formatting alone can create intersections.
 - Preserve application-handler tests for failed/racing distance loads and stale
   inspection results; syntax checks and point-in-polygon unit tests do not cover them.
+- Generation stages all five bands, catalog, notices, and metadata before publication.
+  Preserve `data/work/generation-pending` and completed prior datasets; never delete
+  or restore them automatically. Follow the explicit recovery procedure in `docs/DATA.md`.
+  Do not overlap generation/publication with builds, source-run, validators, or Git
+  operations: two directory renames briefly leave `data/generated/` absent. Already
+  built executables keep their embedded dataset and are unaffected.
+- Browser/smoke helpers require Node.js 22+ on Linux; release builds still need only
+  Go. Shared process cleanup must tolerate repeated signals and pending directory
+  allocation, terminate only owned process groups, and verify their listeners close.
 
 ## OpenSeaMap assessment
 
@@ -163,6 +221,15 @@ limited to the actual tile host; do not allow remote scripts or broad HTTPS wild
 
 ## Project observations
 
+- The 0.3.2 workflow pass addresses all three accepted follow-ups without replacing
+  the coastline source or changing inspection semantics. Browser coverage is now 48
+  deterministic source/release cases; helper tests cover duplicate signals and
+  allocation during shutdown. GIS recovery is tested on disposable synthetic data,
+  including a complete real five-band generation and a killed publisher. Full raw
+  regeneration was deliberately not performed; the accepted dataset remains intact.
+- On 2026-09-12 the user reported that the new 0.3.1 build runs and works. This is
+  general acceptance, not evidence that every fault scenario, `/healthz` version,
+  physical mobile device, or native Windows runtime has been checked.
 - The 0.3.1 maintenance pass uses Go 1.26.8 without changing `go.mod`'s 1.26 minimum.
   Playwright is local/pinned; its matching Chromium was already cached on the laptop.
   Real browser tests exposed hidden zoom controls and scale/disclaimer overlap;
@@ -208,3 +275,10 @@ and verify it before the first push. Preserve unrelated user changes. When a com
 is requested, use `git add -A`, a concise multiline message, and push only after
 the relevant checks pass. Never force-push or rewrite history unless explicitly
 requested.
+
+The existing per-pass commit/push workflow is subject to the current task's authority;
+an explicit no-commit/no-push instruction overrides it. Do not infer standing push
+permission from an isolated past push request. Before `git add -A`, verify every
+candidate is intended, authorized, and safe for the public repository. If unrelated
+changes prevent that, leave them intact and ask how to isolate the commit; do not
+stage them or discard/unstage user work to satisfy the broad staging command.

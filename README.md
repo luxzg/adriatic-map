@@ -11,8 +11,9 @@ geographic data.
 
 ## Status
 
-Version 0.3.1 adds repeatable security/browser validation and keeps zoom controls
-clear of the panel on desktop and short mobile screens. The online OpenSeaMap
+Version 0.3.2 isolates test builds from release binaries, safely stages complete
+five-band generations, and expands keyboard/error/race regression coverage.
+Map behavior and the reviewed coastline data are unchanged. The online OpenSeaMap
 Seamarks layer remains enabled by default with an
 independent toggle. It retains the five precomputed distance overlays, color controls,
 opt-in inspector, and the 0.2.2 state/geometry corrections. The default overlay color
@@ -91,9 +92,10 @@ On Linux, run the complete test/vet/check workflow and build both platform binar
 ./scripts/test-browser.sh
 ./scripts/security-check.sh
 ./scripts/smoke-test.sh
+./scripts/build-release.sh
 ```
 
-Outputs are written to ignored `dist/`:
+The explicit release build writes ignored `dist/` outputs:
 
 - `adriatic-map-linux-amd64`
 - `adriatic-map-windows-amd64.exe`
@@ -102,7 +104,9 @@ Install browser dependencies with `npm ci` and `npx playwright install chromium`
 These are development-only; the executable still needs no npm or Python setup.
 See [maintenance and monthly checks](docs/MAINTENANCE.md) for scanner installation,
 deterministic versus live tests, dated results, and replacing an old running binary
-after a Go update. Run release-writing helpers sequentially, not in parallel.
+after a Go update. Browser/smoke tests use disposable `.build/test-build.*` binaries
+and do not update `dist/`; their process runners require Node.js 22+ on Linux.
+Run browser tests sequentially because screenshots/logs use shared artifact paths.
 
 On Windows PowerShell with Go installed:
 
@@ -134,6 +138,11 @@ tool versions, projection, buffer and simplification parameters, output bounds,
 area, validation samples, and measured projection error. `scripts/test.sh` performs
 the full source-to-output validation when the ignored source archive is present. See
 [docs/DATA.md](docs/DATA.md) for the exact method.
+
+Generation now stages and validates the complete five-band set before publication,
+retaining the previous dataset under ignored `data/work/`. If interrupted, do not
+delete that work or restore files automatically; follow the
+[publication/recovery procedure](docs/DATA.md#publication-and-recovery).
 
 Generation prints the active band and GIS phase as work progresses. After every band,
 it reports generation, validation, and combined elapsed time; a final line reports the

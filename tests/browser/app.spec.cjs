@@ -67,6 +67,77 @@ async function clickMap(page) {
   await page.mouse.click(point.x, point.y);
 }
 
+async function tabTo(page, selector) {
+  const target = page.locator(selector);
+  for (let step = 0; step < 30; step++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((element) => element === document.activeElement)) {
+      await uncovered(page, selector);
+      expect(await target.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+      return target;
+    }
+  }
+  throw new Error(`Keyboard traversal did not reach ${selector}`);
+}
+
+async function showPanelItem(page, selector) {
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  await uncovered(page, selector);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+// Gate only this page's local overlay response, without arbitrary timing sleeps.
+async function holdBand(page, band) {
+  const url = `**/data/adriatic_${band}nm.geojson`;
+  let release, received;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const requested = new Promise((resolve) => { received = resolve; });
+  await page.route(url, async (route) => {
+    received();
+    const fail = await gate;
+    if (fail) {
+      page.expectedNetworkErrors.add(route.request().url());
+      await route.fulfill({ status: 503, body: "Synthetic unavailable fixture" });
+    } else {
+      await route.continue();
+    }
+  });
+  return { requested, release };
+}
+
+async function observeBandCompletion(page, band) {
+  // Observe the public fetch/JSON boundary, not private application state. Waiting
+  // until the following frame also drains the application's promise continuations.
+  await page.addInitScript((distance) => {
+    const fetch = window.fetch;
+    window.testBandCompletions = 0;
+    window.fetch = async (...args) => {
+      const response = await fetch(...args);
+      if (String(args[0]).endsWith(`/adriatic_${distance}nm.geojson`)) {
+        if (!response.ok) requestAnimationFrame(() => { window.testBandCompletions++; });
+        else {
+          const json = response.json.bind(response);
+          response.json = async () => {
+            const document = await json();
+            requestAnimationFrame(() => { window.testBandCompletions++; });
+            return document;
+          };
+        }
+      }
+      return response;
+    };
+  }, band);
+}
+
+async function noInspectionMarker(page) {
+  expect(await page.locator(".leaflet-marker-pane canvas").evaluateAll((canvases) =>
+    canvases.every((canvas) => {
+      const values = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      return values.every((value, index) => index % 4 !== 3 || value === 0);
+    }),
+  )).toBe(true);
+}
+
 test("real embedded assets, painted geometry, controls and responsive layout", async ({ page, request }) => {
   await ready(page);
   await expect(page.locator("#inspect-toggle")).toHaveAttribute("aria-pressed", "false");
@@ -131,23 +202,140 @@ test("real embedded assets, painted geometry, controls and responsive layout", a
   }
 });
 
-test("failed band fetch keeps its identity and retries", async ({ page }) => {
+test("failed band fetch keeps its identity and retries", async ({ page }, testInfo) => {
   await ready(page);
-  let fail = true;
-  await page.route("**/data/adriatic_20nm.geojson", (route) => {
-    if (!fail) return route.continue();
-    page.expectedNetworkErrors.add(route.request().url());
-    return route.fulfill({ status: 503, body: "Synthetic unavailable fixture" });
-  });
+  const held = await holdBand(page, 20);
+  await page.click("#inspect-toggle");
   await page.selectOption("#distance-select", "20");
+  await held.requested;
+  await expect(page.locator("#overlay-status")).toHaveText("Loading 20 NM coastal zone…");
+  await expect(page.locator("#overlay-toggle")).toBeDisabled();
+  await expect(page.locator("#distance-select")).toBeEnabled();
+  await expect(page.locator("#overlay-color-hex")).toBeEnabled();
+  await expect(page.locator(".distance-badge")).toHaveText("6 NM");
+  await clickMap(page);
+  await expect(page.locator("#inspect-result")).toContainText("Inspection enabled.");
+  await noInspectionMarker(page);
+  await showPanelItem(page, "#overlay-status");
+  await page.screenshot({ path: testInfo.outputPath("loading.png") });
+  await showPanelItem(page, "#seamarks-toggle");
+  await page.locator("#seamarks-toggle").press("Space");
+  await expect(page.locator("#seamarks-toggle")).not.toBeChecked();
+  held.release(true);
   await expect(page.locator("#overlay-status")).toContainText("Could not load");
   await expect(page.locator("#distance-select")).toHaveValue("6");
   await expect(page.locator(".distance-badge")).toHaveText("6 NM");
+  await expect(page.locator("#overlay-toggle")).toBeEnabled();
+  await showPanelItem(page, "#overlay-status");
+  await page.screenshot({ path: testInfo.outputPath("load-error.png") });
+  await showPanelItem(page, "#inspect-toggle");
+  await page.locator("#inspect-toggle").press("Enter");
+  await expect(page.locator("#inspect-toggle")).toHaveAttribute("aria-pressed", "false");
   expect((await pixels(page)).blue).toBeGreaterThan(100);
-  fail = false;
+  await page.unroute("**/data/adriatic_20nm.geojson");
+  await showPanelItem(page, "#distance-select");
   await page.selectOption("#distance-select", "20");
   await expect(page.locator("#overlay-status")).toHaveText("20 NM coastal zone loaded.");
 });
+
+test("keyboard traversal and activation keep panel controls and focus accessible", async ({ page }, testInfo) => {
+  await ready(page);
+  await tabTo(page, "#distance-select");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#distance-select")).toHaveValue("1");
+  await expect(page.locator("#overlay-status")).toHaveText("1 NM coastal zone loaded.");
+  await tabTo(page, "#overlay-color");
+  await tabTo(page, "#overlay-color-hex");
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("#zzzzzz");
+  await expect(page.locator("#overlay-color-hex")).toHaveAttribute("aria-invalid", "true");
+  await showPanelItem(page, "#color-error");
+  await page.screenshot({ path: testInfo.outputPath("invalid-color.png") });
+  await expect(page.locator("#overlay-color-hex")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("#ff0000");
+  await expect(page.locator("#color-error")).toBeHidden();
+  await expect.poll(async () => (await pixels(page)).red).toBeGreaterThan(100);
+  await tabTo(page, "#overlay-toggle");
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await pixels(page)).painted).toBe(0);
+  await page.keyboard.press("Space");
+  await tabTo(page, "#opacity-slider");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#opacity-value")).toHaveText("50%");
+  await tabTo(page, "#seamarks-toggle");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".leaflet-seamarks-pane img")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect.poll(() => page.locator(".leaflet-seamarks-pane img.leaflet-tile-loaded").count()).toBeGreaterThan(0);
+  await tabTo(page, "#view-adriatic");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#map")).not.toHaveClass(/leaflet-zoom-anim/);
+  await tabTo(page, "#view-dalmatia");
+  await page.keyboard.press("Enter");
+  await tabTo(page, "#inspect-toggle");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#inspect-toggle")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#inspect-result")).toHaveText("Inspection is off.");
+  await tabTo(page, ".map-info summary");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".map-info")).toHaveAttribute("open", "");
+  await tabTo(page, '.map-info a[href="/data/NOTICE.md"]');
+  await tabTo(page, '.map-info a[href*="github.com"]');
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator('.map-info a[href="/data/NOTICE.md"]')).toBeFocused();
+});
+
+for (const fail of [false, true]) {
+  test(`rapid changes ignore a stale ${fail ? "failed" : "successful"} band response`, async ({ page }) => {
+    await observeBandCompletion(page, 12);
+    await ready(page);
+    const held = await holdBand(page, 12);
+    await page.selectOption("#distance-select", "12");
+    await held.requested;
+    await page.selectOption("#distance-select", "3");
+    await page.selectOption("#distance-select", "20");
+    await expect(page.locator("#overlay-status")).toHaveText("20 NM coastal zone loaded.");
+    await expect.poll(async () => (await pixels(page)).blue).toBeGreaterThan(100);
+    const rendered = await pixels(page);
+    const summary = await page.locator("#data-summary").textContent();
+    held.release(fail);
+    await expect.poll(() => page.evaluate(() => window.testBandCompletions)).toBe(1);
+    await expect(page.locator("#distance-select")).toHaveValue("20");
+    await expect(page.locator(".distance-badge")).toHaveText("20 NM");
+    await expect(page.locator("#overlay-status")).toHaveText("20 NM coastal zone loaded.");
+    await expect(page.locator("#data-summary")).toHaveText(summary);
+    expect(await pixels(page)).toEqual(rendered);
+  });
+}
+
+for (const action of ["switch band", "disable inspection"]) {
+  test(`pending inspection stays cleared after ${action}`, async ({ page }) => {
+    await observeBandCompletion(page, 20);
+    await ready(page);
+    const held = await holdBand(page, 20);
+    await page.click("#inspect-toggle");
+    await clickMap(page);
+    await held.requested;
+    await expect(page.locator("#inspect-result")).toHaveText("Loading distance bands…");
+    if (action === "switch band") {
+      await page.selectOption("#distance-select", "1");
+      await expect(page.locator("#overlay-status")).toHaveText("1 NM coastal zone loaded.");
+    } else {
+      await page.click("#inspect-toggle");
+    }
+    const cleared = await page.locator("#inspect-result").textContent();
+    held.release(false);
+    await expect.poll(() => page.evaluate(() => window.testBandCompletions)).toBe(1);
+    await expect(page.locator("#inspect-result")).toHaveText(cleared);
+    await noInspectionMarker(page);
+    if (action === "disable inspection") await page.click("#inspect-toggle");
+    await clickMap(page);
+    await expect(page.locator("#inspect-result")).toContainText(`the selected ${action === "switch band" ? "1" : "6"} NM zone.`);
+  });
+}
 
 test("synthetic seamark outage leaves local tools usable and recovers", async ({ page }) => {
   await page.route("https://t1.openseamap.org/**", (route) => {

@@ -16,6 +16,7 @@ import time
 import zipfile
 
 from tools.check_gis import require_gis
+from tools.safe_files import atomic_json, preflight_outputs
 
 gdal, ogr, osr = require_gis()
 
@@ -343,10 +344,7 @@ def write_geojson(
             }
         ],
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as destination:
-        json.dump(document, destination, separators=(",", ":"), ensure_ascii=False)
-        destination.write("\n")
+    atomic_json(path, document, compact=True)
 
 
 def write_metadata(
@@ -406,10 +404,7 @@ def write_metadata(
         },
         "navigation_use": False,
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as destination:
-        json.dump(metadata, destination, indent=2, sort_keys=True, ensure_ascii=False)
-        destination.write("\n")
+    atomic_json(path, metadata)
 
 
 def parse_arguments(argv: list[str]) -> argparse.Namespace:
@@ -434,8 +429,7 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = parse_arguments(argv or sys.argv[1:])
-    if not arguments.source.is_file():
-        raise ValueError(f"source file does not exist: {arguments.source}")
+    preflight_outputs(arguments.source, [arguments.output, arguments.metadata])
     started_at = time.monotonic()
     buffer_metres = arguments.buffer_nm * NAUTICAL_MILE_METRES
 

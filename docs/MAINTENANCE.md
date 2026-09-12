@@ -4,6 +4,37 @@ This is the project-specific adaptation of the user's 2026-09-12 maintenance
 request. Extend it as the workflow changes; keep the application small. These
 checks are not a promise of permanent security or navigation accuracy.
 
+## Scope and evidence
+
+This workflow is aligned with the installed coding skill's revision 2026-09-12.2
+and its validation/operations reference. It describes execution work, not permission
+to run commands during a documentation-only or answer-only task. Check current
+tools and approval boundaries before acting; absence of a dedicated browser tool
+does not by itself rule out the documented local Playwright workflow.
+
+Keep one authoritative record per topic: `TODO.md` owns pending proposals and open
+decisions, this file owns recurring validation and dated results, `docs/DATA.md`
+owns provenance, and `PROJECT_SETUP.md` owns setup/manual use. Preserve historical
+results with their dates; a documentation review is not a fresh security scan,
+runtime check, or verification of installed versions.
+
+For future helper changes, review exact input/output paths and side effects before
+using saved approvals. Keep source archives and reviewed runtime data distinct from
+disposable caches and test outputs. Own and clean up only test-created processes and
+files, including on failure/interruption; never stop a user's service for convenience.
+Browser/smoke helpers use unique `.build/test-build.*` directories, not `dist/`,
+and verify owned listeners close before removing those builds. Keep browser runs
+sequential because screenshot/log paths are shared. The shared lifecycle tests cover
+spawn/command failures, startup timeout, early launcher exit, pending allocation,
+repeated signals, and preservation of unrelated listeners and release artifacts.
+
+When fixing behavior, add a regression that reproduces the issue before the fix and
+passes afterward when practical. Validate observable state, rendered output, recovery,
+and lifecycle behavior—not just element existence or helper exit status. Keep
+deterministic fixtures separate from opt-in external services. Cross-compilation,
+HTTP health, browser rendering, scanner results, and human acceptance each provide
+different evidence; none substitutes for all the others.
+
 ## Monthly review policy
 
 During other project work, if the last recorded review is about one month old,
@@ -72,7 +103,7 @@ trusted compiler-installation workflow, verify `go version` and
 
 ## Recurring validation commands
 
-Run separately and sequentially; browser and smoke helpers both rebuild `dist/`:
+Run separately; browser/smoke helpers build isolated test binaries, not `dist/`:
 
 ```bash
 ./scripts/test.sh
@@ -86,6 +117,10 @@ Run separately and sequentially; browser and smoke helpers both rebuild `dist/`:
   consistency, Leaflet integrity, and synthetic security-gate failures. Missing raw
   data is an explicit skip, never an implicit download. Missing Node is also an
   explicit skip; it does not constitute full validation.
+- The standard suite also runs synthetic generation-publication and test-helper
+  lifecycle regressions. These use disposable data and free loopback ports, not
+  production state. A sandbox that forbids loopback binding requires narrowly scoped
+  permission for the documented helper; a denied run is not a pass.
 - `test-browser.sh`: actual Go source-run and Linux release-binary tests, each
   with a fresh port `0`, verified health/version, and isolated Chromium contexts.
   The Linux helper owns process groups, including `go run` children, cleans up on
@@ -111,6 +146,12 @@ Run separately and sequentially; browser and smoke helpers both rebuild `dist/`:
   version/health, embedded assets, and exact served overlay bytes. The builder
   prints checksums and `go version -m` compiler/build evidence for both binaries.
   None of these commands regenerate geographic data.
+
+Browser and smoke runners require Node.js 22+ on Linux and share internal lifecycle
+utilities, including repeated-signal-safe cleanup. Temporary binaries are removed;
+browser evidence stays ignored under `.build/browser/`. Use the separate
+`./scripts/build-release.sh` command when you intend to refresh the distributable
+Linux/Windows files under `dist/`; builds alone do not restart a user's process.
 
 Public-provider availability is a separate explicit opt-in command:
 
@@ -146,7 +187,7 @@ To use the rebuilt Linux release, stop your old instance with Ctrl+C and run:
 ```
 
 Open the printed URL and its `/healthz`; verify `status: ok` and the expected
-version (0.3.1 in this pass). A new port avoids previous immutable vendor caches.
+version (currently 0.3.2). A new port avoids previous immutable vendor caches.
 For Windows, copy the rebuilt `.exe`, stop the old instance, start the new one,
 and follow the setup checklist. Only test-owned Linux instances are automatically
 started/stopped. Rebuilding does not replace a separate user-owned process.
@@ -169,7 +210,43 @@ when changing integrations. Do not weaken CSP to silence a failed browser test.
 
 ## Dated review log
 
+### 2026-09-12 — 0.3.2 workflow validation
+
+- No dependency or system-tool installation/update. Release builds used Go 1.26.8;
+  module minimum remains 1.26. Browser tests reused the installed local Playwright
+  and Chromium. Upstream/version/security scans and live-provider checks were not
+  rerun; their earlier same-day results below remain dated evidence, not new claims.
+- `./scripts/test.sh` passed ShellCheck/POSIX syntax, Go formatting/tests/vet,
+  source validation of all five unchanged overlays (1,353 classifications, zero
+  mismatches), geometry checks, 13 handler cases, five tooling cases, and six helper
+  lifecycle cases. Its GIS phase passed 30 cases; the subsequently added real tiny
+  five-band integration fixture was included in a fresh `./scripts/test-gis.sh` run,
+  which passed all 31 cases. No tests were skipped.
+- The lifecycle tests cover build-output preservation/path refusal, command/spawn
+  failure, early exit, readiness timeout, an orphaned server child, pending directory
+  allocation, repeated SIGINT/SIGTERM, and preservation of an unrelated listener.
+  Initial loopback tests were denied by the sandbox; rerunning with scoped approval
+  passed. The denied run is not counted as successful validation.
+- `./scripts/test-browser.sh` passed 48 cases across source/release modes and three
+  viewport sizes, including new keyboard/focus, loading/error, stale response, and
+  cancelled inspection checks. Reviewed representative desktop/short-mobile error
+  and invalid-color screenshots. Runtime UI fixes were not needed.
+- `./scripts/smoke-test.sh` passed against temporary 0.3.2 binaries, with exact served
+  overlay byte checks and verified listener closure. `./scripts/build-release.sh`
+  then rebuilt both `dist/` binaries with matching test-build checksums; the Linux
+  executable's `-version` reports 0.3.2. All test-owned servers were stopped and their
+  temporary build directories removed; browser artifacts remain ignored.
+- No full raw-source regeneration or accepted data change. Generation safety was
+  exercised with disposable synthetic archives, including actual five-band GIS
+  processing and explicit resume after a test-owned publisher was killed. This is
+  not a new coastline-accuracy assessment or a power-loss/storage-hardware test.
+- User-owned instances were not restarted. Native Windows, physical touch devices,
+  and the outstanding targeted manual checks remain in `TODO.md`/`PROJECT_SETUP.md`.
+
 ### 2026-09-12 — 0.3.1
+
+The following results belong to the execution/maintenance pass. The later
+2026-09-12.2 rulebook documentation alignment did not rerun or refresh them.
 
 - Clean starting tree; no Go dependencies beyond stdlib, no `go.sum`, no previous
   npm manifest/lockfile, and no deployment workflow.

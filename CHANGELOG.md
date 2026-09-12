@@ -2,6 +2,42 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.3.2 - 2026-09-12 19:00 CEST
+
+- Implemented the three accepted workflow proposals: isolated temporary smoke/browser
+  builds; coherent five-band GIS staging/publication with retained previous data and
+  explicit recovery; and expanded keyboard/loading/error/race browser regressions.
+- Shared test-process ownership now handles failed startup, exited launchers,
+  repeated signals, and in-flight directory allocation; checks verify closed owned
+  listeners and preservation of unrelated services and release artifacts.
+- Added path/collision/symlink/free-space preflight, atomic individual output writes,
+  complete-set validation and catalog generation, and a durable publication journal.
+  Preserved readable progress/timing; documented the two-rename availability window
+  and Linux/POSIX maintainer prerequisite. No raw or accepted overlays were modified.
+- Clarified the future coastline goal as better visuals, all five distance bands,
+  and inspection/analysis; no source replacement, exact-distance feature, or runtime
+  map-stack change in this pass. Moved the three completed proposals out of TODO.
+- Application version is 0.3.2; production map behavior and dependencies are unchanged.
+  Passed standard checks, 31 GIS tests, 48 deterministic browser cases, six helper
+  lifecycle cases, 13 handler cases, five tooling cases, 1,353 raw-source classifications
+  with zero mismatches, both release builds, and Linux runtime smoke. See
+  `docs/MAINTENANCE.md` for evidence limits and remaining manual checks.
+
+## Documentation - 2026-09-12 18:41 CEST
+
+- Aligned project instructions and setup/maintenance guidance with installed coding
+  skill revision 2026-09-12.2, including task modes, current capability/permission
+  checks, helper approval scope, safe staging, and evidence boundaries.
+- Preserved project-specific simplicity, English-only text, licensing, cache
+  exceptions, historical results, and the read-only route-viewer reference boundary.
+- Retained the existing coastline TODO; explicitly left display-versus-preprocessing
+  scope undecided. Recorded general user acceptance of the new 0.3.1 build without
+  closing targeted health/scenario or native Windows checks.
+- Proposed test-build isolation, helper/GIS failure-path checks, and interaction
+  regression reviews for future authorized work; no implementation or fresh scans.
+- Documentation-only review: no code/configuration inspection, build, test, install,
+  deployment, commit, or push. Application version remains 0.3.1.
+
 ## 0.3.1 - 2026-09-12 16:55 CEST
 
 - Added a durable monthly tooling/security review policy and dated results; verified
