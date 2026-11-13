@@ -28,10 +28,17 @@ Before changing code, data, documentation, build scripts, or workflow, read in f
 
 The installed `codex-coding-rules` skill and its full `references/AGENT_RULES.md`
 also apply, together with applicable sections of
-`references/VALIDATION_AND_OPERATIONS.md`. Documentation was aligned with revision
-**2026-09-12.2** on 2026-09-12; reread the installed skill when requested or updated.
+`references/VALIDATION_AND_OPERATIONS.md`. The 2026-11-13 documentation audit read
+all three installed files and confirmed revision **2026-11-08.2**, superseding the
+2026-09-12.2 documentation baseline. Reread the installed skill when requested or
+updated; this recorded revision is not a permanent pin. Shared-tooling alignment
+remains unresolved as described in `docs/MAINTENANCE.md`; no tooling was migrated.
 Current user instructions override these files, subject to system/developer rules.
 Treat `INITIAL_PROMPT.md` and old changelog entries as history, not new authority.
+Keep `INITIAL_PROMPT.md` unchanged. Its initial English/generalized-place-name edits
+were explicitly authorized by the user; that historical exception is not ongoing
+permission to rewrite it. Use `PROJECT_SETUP.md`'s continuation baseline and document
+map to resume without this chat, and keep pending decisions in `TODO.md`.
 
 ## Task scope and permissions
 
@@ -66,8 +73,8 @@ intermediates out of Git.
 The overlay color is user-selectable, with `#0e0af5` as the default. Point inspection
 must be an explicit toggle, off by default; it reports only the precomputed distance
 band and selected-zone classification. It must not imply an exact surveyed distance or
-legal determination. The distance choices correspond to bands used in current
-Croatian navigation-area rules, but vessel documents, qualifications, additional
+legal determination. The distance choices correspond to the Croatian navigation-area
+rules referenced during implementation, but vessel documents, qualifications, additional
 restrictions, and official current sources remain authoritative.
 
 Do not add a separate rock-distance source, offline basemap, multiple detail levels,
@@ -172,6 +179,13 @@ Current application commands:
   by the helpers. Do not construct one-off cache/environment commands unless debugging.
   The documented normal-user govulncheck installation and reusable Playwright Chromium
   user cache are intentional exceptions; do not relocate or reinstall them by default.
+- The newer skill selects shared Go SDKs and central Playwright, while this project's
+  last validated workflow uses local pinned Playwright. Resolve that transition in an
+  authorized tooling pass before new installations or helper changes; do not silently
+  discard lockfiles, duplicate shared tools, or claim the helpers already select them.
+  Preserve existing module-based Python invocation until any replacement helper is
+  implemented and verified. For new helpers, follow the current skill's safe bare
+  entry-point and bounded-argument rules; routine commands remain separate calls.
 - Keep long-running generation visibly active: preserve per-band phase messages,
   one-blank-line band separation, per-band generation/validation timing, and total
   elapsed time. Do not emit thousands of per-source-polygon progress lines.
@@ -199,6 +213,8 @@ Current application commands:
   validate the written geometry. Decimal formatting alone can create intersections.
 - Preserve application-handler tests for failed/racing distance loads and stale
   inspection results; syntax checks and point-in-polygon unit tests do not cover them.
+- Preserve the closed-ring/repeated-endpoint containment regression: a zero-length
+  closing segment must not classify unrelated points as polygon-boundary points.
 - Generation stages all five bands, catalog, notices, and metadata before publication.
   Preserve `data/work/generation-pending` and completed prior datasets; never delete
   or restore them automatically. Follow the explicit recovery procedure in `docs/DATA.md`.

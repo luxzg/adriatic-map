@@ -29,6 +29,10 @@ bordering country, with a safety margin beyond the display extent.
 Why this direction: the Go runtime can be a single Linux/Windows binary and the GIS
 stack remains a maintainer-only build dependency. A purely static app is smaller in
 source but still needs a local HTTP server, which is less predictable on Windows.
+The preprocessing implementation uses the available GDAL/OGR Python bindings
+directly, avoiding an additional GeoPandas/Shapely/pyproj environment. A different
+Python runner or environment manager is not required merely for convention; native
+GDAL/binding compatibility and the documented module invocation must be preserved.
 
 The selected projection is a custom Adriatic-centered azimuthal-equidistant CRS,
 with its definition recorded exactly in data metadata. Its maximum measured local
@@ -70,6 +74,17 @@ acceptance gate. EPSG:3857 is not used for the distance calculation.
 - Large live Overpass queries during application startup.
 - Invented rock/islet geometry or silently counting underwater hazards as land.
 - A framework-heavy frontend, container stack, or long-running external service.
+
+## Deferred coastline assessment
+
+The user subsequently asked to assess better coastline detail for display, all five
+generated bands, and the existing band-membership inspector. `TODO.md` preserves
+the September route-viewer reference and comparison criteria. This is an explicit
+reason to reassess the source decision, not approval to add runtime vector tiles,
+switch map stacks, or calculate exact click distances. The existing reviewed source
+and overlays remain authoritative until a proposed replacement demonstrates a useful
+improvement and passes the GIS gates. The accepted 50 m simplification and current
+performance do not by themselves establish a defect requiring replacement.
 
 ## Validation gate for v1
 

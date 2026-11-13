@@ -2,6 +2,17 @@
 
 This file records the approved and implemented setup.
 
+## Development Continuation / Last Working Context — 2026-11-13
+
+- **Last worked on:** Default-on Seamarks, band/inspection fixes, and mobile control layout;
+  then 0.3.2 added recoverable five-band generation, isolated test builds, and interaction regressions.
+- **Where we stopped:** 0.3.2 passed GIS/smoke checks and 48 browser cases; accepted overlays stayed unchanged.
+  No coastline replacement started. Native Windows and user-instance acceptance remain open; see [CHANGELOG.md](CHANGELOG.md).
+- **Intended next steps:** The latest feature intention was to assess route-viewer's OpenFreeMap ocean/coastline
+  approach for better visual coastline, all five 1/3/6/12/20 NM bands, and existing click-to-check analysis.
+  Compare sources and discuss the approach before implementation; route-viewer stays read-only, with no approved
+  source replacement, exact-distance tool, or map-stack change. Then complete outstanding manual checks; see [TODO.md](TODO.md).
+
 ## Known repository details
 
 - Local root: `/home/luka/dev/adriatic-map`
@@ -39,9 +50,10 @@ environments, build outputs, secrets, and intermediates are ignored by `.gitigno
 
 ## Current task workflow
 
-Follow the installed coding skill and `AGENTS.md`; the documentation alignment
-baseline is revision 2026-09-12.2. Execution work uses the relevant validation gates
-in `docs/MAINTENANCE.md`. Documentation-only work uses document/diff review without
+Follow the installed coding skill and `AGENTS.md`; the latest documentation audit
+confirmed revision 2026-11-08.2 on 2026-11-13. The shared-tooling transition is an open
+decision in `docs/MAINTENANCE.md`, not an implemented migration. Execution work uses
+the relevant validation gates there. Documentation-only work uses document/diff review without
 builds, tests, installs, deployments, or version bumps unless separately authorized.
 An answer-only request does not authorize edits. Current user restrictions also
 override the usual per-pass commit/push workflow.
@@ -49,6 +61,62 @@ override the usual per-pass commit/push workflow.
 Keep each routine command separate. Existing helper approvals apply only within
 their reviewed scope; materially changed targets or side effects require review.
 Do not bypass permission denials with another command wrapper or tool.
+
+## Continuation baseline and document map
+
+The 2026-11-13 documentation audit found local HEAD at `706c0b8` (0.3.2, 2026-09-12)
+and a clean starting working tree. The accessible conversation records its successful
+push to `origin/main` after the user's explicit request. This is historical push
+evidence, not a fresh remote check or proof of a published GitHub Release. No commit,
+push, tag, release publication, or application-version change belongs to this audit.
+
+The development continuation note above identifies the last implementation work and
+feature direction. The accepted data is still the 0.2.2 generation. Maintenance and
+tooling-policy follow-ups are tracked separately in `TODO.md`; they are not the next
+feature goal. No further unfinished approved feature implementation was identified
+in the accessible history; unavailable conversation cannot be certified complete.
+
+| Topic | Authoritative document |
+| --- | --- |
+| Agent restrictions, scope, and exceptions | `AGENTS.md` plus the installed skill |
+| User-facing behavior and running the app | `README.md` |
+| Architecture, rationale, and non-goals | `PROJECT_OUTLINE.md` |
+| Setup, continuation, manual acceptance, and Git workflow | `PROJECT_SETUP.md` |
+| Source provenance, geometry method, and publication recovery | `docs/DATA.md`, with `data/raw/README.md` for the retained archive |
+| Tool selection, recurring checks, deployment, and dated evidence | `docs/MAINTENANCE.md` |
+| Open work and unresolved decisions | `TODO.md` |
+| Completed decisions and chronological history | `FINISHED_TASKS.md` and `CHANGELOG.md` |
+| Redistribution terms | `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `data/generated/NOTICE.md` |
+
+`INITIAL_PROMPT.md` is immutable historical intent, not current implementation
+authority. Old counts, tool versions, and superseded plans in the history are dated
+records. Ignored test reports and chat summaries are supporting evidence, not a
+replacement for these documents.
+
+This audit read all project Markdown listed above, including the full task/changelog
+archives, and the license. It compared them with the visible conversation, supplied
+continuation summaries, and prior review/subagent results available in that context.
+Some early implementation turns and independent historical sessions were unavailable;
+no general session-history retrieval tool or history-bearing resource was exposed.
+Private account archives and unrelated repositories were not searched. Source,
+configuration, raw data, installed tool versions, binaries, and running services were
+not inspected or revalidated. The dated execution results remain historical evidence.
+
+For a fresh checkout, preserve the separately held raw source archive if exact
+regeneration of the accepted snapshot matters: Git contains its provenance and small
+derived outputs, not the 925 MB input. A future download from the rolling URL may
+have different contents. Verify the retained archive against `data/raw/README.md`
+before future generation; this audit did not check its current presence or checksum.
+Retain any interrupted publication and prior datasets according to `docs/DATA.md`;
+do not treat them as disposable caches. Do not copy private agent/session state into
+the public repository. Re-establish authorized access on a new machine/account
+without publishing authentication material or assuming old command approvals persist.
+
+Resume by reading the documents above, confirming current task authority and Git
+state, and resolving tooling selection before execution. Follow `TODO.md` priorities;
+do not repeat the three completed proposals or revive rejected features. Audit edits
+are initially local and uncommitted by request: they must be preserved by the owner
+before relying on a fresh clone as the complete handover.
 
 ## Initial implementation sequence (completed; historical)
 
@@ -94,7 +162,8 @@ and application event handlers when Node.js is available, and checks the working
 diff for whitespace errors. A missing Node.js prints an explicit skip warning;
 install supported Node.js 22+ for full validation. ShellCheck is required alongside
 POSIX syntax checks; Go formatting is checked without modifying files. Browser
-tests separately require `npm ci` and `npx playwright install chromium`. The
+tests used `npm ci` and `npx playwright install chromium` in the validated local
+workflow; consult the pending shared-tooling alignment before installing anew. The
 release script cross-builds Linux amd64 and Windows amd64 binaries into ignored
 `dist/` and prints SHA-256 checksums. The server binds only to loopback by default and
 opens the system browser; use `-open=false` in automated or headless environments.
@@ -186,7 +255,12 @@ On 2026-09-12 the user confirmed that the new 0.3.1 build runs and works. This
 general report does not establish the running `/healthz` version or completion of
 each targeted checklist below. Preserve those checks until explicitly confirmed.
 
-For the 0.2.2 correction pass, manually check:
+The following version labels identify the introduction of each behavior. Perform
+the pending manual checks against the current candidate, not an older binary. The
+0.3.2 deterministic browser coverage is recorded separately in `docs/MAINTENANCE.md`;
+it does not imply that these targeted human checks have been reported complete.
+
+For the corrections introduced in 0.2.2, manually check:
 
 1. Enable inspection, inspect a water point, and switch bands. The previous marker
    and classification should clear; another click should use the new band.
@@ -205,8 +279,8 @@ use a mock DOM/Leaflet environment. Version 0.3.1 additionally provides actual
 Chromium source-run and release tests with synthetic tiles and screenshots;
 see `docs/MAINTENANCE.md` for scope and remaining manual checks.
 
-For version 0.3.0, also check that Seamarks starts checked on every page load, shows
-symbols when zoomed into a mapped harbour/coastal area, and can be hidden without
+For the Seamarks behavior introduced in 0.3.0, also check that it starts checked on
+every page load, shows symbols when zoomed into a mapped harbour/coastal area, and can be hidden without
 changing the distance zone. Keep the OpenSeaMap/OSM attribution visible on desktop
 and mobile. Enable inspection and confirm symbols do not intercept clicks.
 Block `https://t1.openseamap.org/*` with browser developer tools (cache disabled)

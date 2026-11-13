@@ -21,6 +21,12 @@ remains `#0e0af5`. See
 [PROJECT_OUTLINE.md](PROJECT_OUTLINE.md) for the v1 scope and [docs/DATA.md](docs/DATA.md)
 for the exact data method and limitations.
 
+Linux execution and automated browser validation are recorded for 0.3.2; native
+Windows testing remains open. The 2026-11-13 documentation audit did not rerun tests
+or security scans. Maintainers resuming work should start with the
+[continuation baseline](PROJECT_SETUP.md#continuation-baseline-and-document-map)
+and [current tasks](TODO.md), including the overdue maintenance review.
+
 ## Included in v1
 
 - Interactive Adriatic map with pan and zoom.
@@ -32,7 +38,8 @@ for the exact data method and limitations.
 - Quick views for the full Adriatic and Dalmatia.
 - Detailed OSM-derived mainland, island, and islet geometry.
 - Reproducible offline preprocessing; no large live Overpass request at startup.
-- Linux and Windows operation without a database.
+- Self-contained Linux and Windows builds without a database; Windows runtime
+  validation remains pending.
 
 The application is a tiny Go executable that serves an embedded local Leaflet
 frontend and prepared overlays. A separate Python GIS tool regenerates the overlays;
@@ -80,7 +87,10 @@ connectivity returns. Offline tile packaging is not supported or planned.
 
 Full testing requires a supported Go compiler (module minimum 1.26), Python 3 with
 GDAL 3.10+ bindings, ShellCheck, and supported Node.js 22+ with npm. Browser tests
-use project-local Playwright and matching Chromium; security checks use govulncheck.
+last used project-local Playwright and matching Chromium; security checks use
+govulncheck. The newer shared-tool policy requires an
+[alignment decision](docs/MAINTENANCE.md#shared-tooling-alignment-pending) before
+new tooling installs or changes.
 Python/GDAL are needed for tests even without regenerating data.
 Building or running the application alone needs only Go. See the
 [prerequisite instructions](PROJECT_SETUP.md#gis-maintainer-prerequisites).
@@ -100,8 +110,10 @@ The explicit release build writes ignored `dist/` outputs:
 - `adriatic-map-linux-amd64`
 - `adriatic-map-windows-amd64.exe`
 
-Install browser dependencies with `npm ci` and `npx playwright install chromium`.
-These are development-only; the executable still needs no npm or Python setup.
+The recorded local browser setup is reproduced with `npm ci` and
+`npx playwright install chromium`; consult the alignment decision above before
+installing anew. These are development-only; the executable still needs no npm or
+Python setup.
 See [maintenance and monthly checks](docs/MAINTENANCE.md) for scanner installation,
 deterministic versus live tests, dated results, and replacing an old running binary
 after a Go update. Browser/smoke tests use disposable `.build/test-build.*` binaries
@@ -152,9 +164,10 @@ pipeline processes thousands of them as aggregate geometry.
 A user-validated complete regeneration on the documented Linux system took 7 minutes
 22 seconds. Actual time depends on CPU and storage performance.
 
-The 925 MB raw archive is stored inside this project at
-`data/raw/land-polygons-split-4326.zip`, not in a temporary directory. It remains
-available locally for reuse but is deliberately ignored by Git. The tracked
+The 925 MB raw archive was retained inside this project at
+`data/raw/land-polygons-split-4326.zip`, not in a temporary directory. It is
+deliberately ignored by Git and is not included in a fresh clone. Its current local
+presence was not checked by the documentation audit. The tracked
 [raw-data guide](data/raw/README.md) records its URL, timestamps, exact byte size,
 SHA-256, format, license, and rolling-snapshot caveat. The five reviewed derived
 overlays total about 5.4 MB under `data/generated/`; they are intentionally tracked
@@ -163,8 +176,9 @@ and are not placeholders.
 ## Distance presets and legal context
 
 The chosen bands match distance limits used for Croatian boat and yacht navigation
-areas in Article 37 of the applicable regulation. The Croatian Ministry currently
-lists the base regulation and its amendment as official sources:
+areas in Article 37 of the regulation referenced when these presets were documented.
+The recorded official sources are below; the documentation audit did not recheck
+current law or the Ministry's listing:
 
 - [Official Croatian Ministry legal-source listing](https://mmpi.gov.hr/more-86/upisnik-brodova-republike-hrvatske/upute-za-upis/pravni-izvori-24663/upis-plovila/25288)
 - [Official Gazette regulation, Article 37](https://narodne-novine.nn.hr/clanci/sluzbeni/2020_01_13_223.html)

@@ -2,6 +2,22 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## Documentation - 2026-11-13 11:39 CET
+
+- Audited accessible project history and documentation for continuation without the
+  old chat. Added an authoritative document map, the 0.3.2 completion/push baseline,
+  history-access limits, and preservation guidance for the ignored source snapshot.
+- Confirmed installed coding skill/reference revision 2026-11-08.2. Recorded the
+  unresolved shared Go/Playwright transition while preserving the last validated
+  project workflow, existing safety exceptions, and immutable initial prompt.
+- Marked the October maintenance target overdue, kept September scan/test evidence
+  dated, and clarified current-build manual checks and deferred coastline scope.
+  Added conservative executable rollback guidance without performing a rollback.
+- Documentation-only: no source/configuration/data inspection, runtime validation,
+  install, build, test, deployment, shared-skill edits, staging, commit, or push.
+  No new source, runtime feature, dependency, or application-version change; 0.3.2
+  remains the recorded implementation baseline.
+
 ## 0.3.2 - 2026-09-12 19:00 CEST
 
 - Implemented the three accepted workflow proposals: isolated temporary smoke/browser

@@ -5,6 +5,24 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-11-13 — Documentation handover audit
+
+- Read the critical project documentation and installed skill/reference files;
+  confirmed revision 2026-11-08.2. Compared accessible conversation, continuation
+  summaries, and prior review results with current docs; recorded unavailable history
+  and the documentation-only evidence boundary in `PROJECT_SETUP.md`.
+- Added a continuation baseline and document map, clarified preservation of the
+  ignored source snapshot, and distinguished the completed 0.3.2 proposals from the
+  future coastline assessment. Preserved initial-prompt immutability, deliberate
+  non-goals, publication recovery, and existing safety restrictions.
+- Flagged overdue maintenance and unresolved shared-tool selection without changing
+  dependencies, helpers, or the validated local setup. Clarified pending manual
+  checks, dated source statements, and the separate binary rollback procedure.
+- Reviewed documentation changes only; no code/configuration/data inspection,
+  implementation, runtime validation, installs, shared-skill edits, staging, commit,
+  or push. Application version remains 0.3.2; owner preservation of these local
+  documentation edits is required before a fresh-clone handover.
+
 ### 2026-09-12 — Accepted workflow improvements 0.3.2
 
 - Completed P1 test-build isolation: smoke/browser use owned temporary binaries,
@@ -192,7 +210,7 @@ a status record, not a duplicate of the chronological changelog.
   approved 0.3.0 seamark display layer is not an additional distance source.
 - Offline basemap packaging, because normal viewport-only OSM tile access meets the
   intended connected local use without a large tile archive. Internet access remains
-  required for the OSM background map.
+  required for the OSM background map and the subsequently added OpenSeaMap seamarks.
 - Multiple detail levels or vector tiles, because the compact GeoJSON overlays already
   perform adequately.
 - Dynamic source updates or a database, because the Adriatic coastline is stable

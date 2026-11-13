@@ -4,10 +4,26 @@ Only active work belongs here.
 
 ## Periodic maintenance
 
-- Next tool/dependency/security review around 2026-10-12 during other project work;
-  follow `docs/MAINTENANCE.md`, or check sooner for a relevant advisory.
+- **P1 — Overdue:** the review due around 2026-10-12 has no recorded completion as
+  of the 2026-11-13 documentation audit. Ask the user to schedule the next authorized
+  tool/dependency/security pass using `docs/MAINTENANCE.md`. Keep the 2026-09-12
+  results dated; no current clean-scan or supported-version claim follows from them.
+- **P1 — Tooling decision before installs/changes:** reconcile the newer shared Go
+  SDK/Playwright policy with the previously validated local workflow. Assess existing
+  shared entry points and compatibility, then agree migration or a justified local
+  exception. Adapt existing helpers and regression checks if approved; do not
+  silently remove pins or install duplicates. See `docs/MAINTENANCE.md` for scope.
+
+The three accepted 0.3.2 workflow proposals are completed in `FINISHED_TASKS.md`.
+This audit did not identify another unfinished approved implementation from the
+accessible history; the coastline work below remains an assessment, not a chosen fix.
 
 ## Release validation
+
+Run these checks against the current candidate build, not old binaries. The 0.2.2
+and 0.3.0 labels identify when behavior changed. The 0.3.2 automated browser checks
+already cover the relevant synthetic scenarios; specific user acceptance, live
+symbol appearance, physical touch devices, and native Windows remain distinct.
 
 - User-check the 0.2.2 band-switch/inspection corrections and regenerated southern
   boundary using the checklist in `PROJECT_SETUP.md`; automated tests do not replace
@@ -53,6 +69,7 @@ Do not infer a request for exact-distance calculations or a new map stack.
     reviewed 1/3/6/12/20 NM overlays until any replacement passes GIS validation.
     Recheck source terms, ODbL/provider attribution, availability, and reproducible
     snapshot/checksum requirements before downloads or redistribution. Reference
-    project code has no project-wide license recorded; do not copy it without
+    project code had no project-wide license recorded in the September assessment;
+    recheck before any reuse and do not copy it without
     resolving licensing. Discuss the approach before implementation; this is a
     reminder to revisit the earlier source decision, not approval to change it now.

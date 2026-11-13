@@ -6,9 +6,11 @@ checks are not a promise of permanent security or navigation accuracy.
 
 ## Scope and evidence
 
-This workflow is aligned with the installed coding skill's revision 2026-09-12.2
-and its validation/operations reference. It describes execution work, not permission
-to run commands during a documentation-only or answer-only task. Check current
+The documentation was reviewed against installed skill revision 2026-11-08.2 and
+its validation/operations reference on 2026-11-13. Shared-tooling alignment below is
+still unresolved; the last execution validation predates that policy. This describes
+execution work, not permission to run commands during a documentation-only or
+answer-only task. Check current
 tools and approval boundaries before acting; absence of a dedicated browser tool
 does not by itself rule out the documented local Playwright workflow.
 
@@ -40,8 +42,10 @@ different evidence; none substitutes for all the others.
 During other project work, if the last recorded review is about one month old,
 prompt the user to review Go patches, Node/npm, Playwright/Chromium, vendored
 Leaflet, and system GIS tools. Next review target: **2026-10-12**. Check sooner
-for relevant advisories or releases. This is not a scheduled background task
-and does not authorize unattended upgrades, deployment, or sensitive backups.
+for relevant advisories or releases. That target is **overdue as of 2026-11-13**;
+the documentation audit did not refresh the 2026-09-12 scan or version results.
+This is not a scheduled background task and does not authorize unattended upgrades,
+deployment, or sensitive backups.
 
 1. Read the repository rules, setup, outstanding validation, and Git changes.
 2. Run `./scripts/tooling-report.sh` for official release metadata. Prefer the
@@ -65,11 +69,45 @@ References: [Go releases](https://go.dev/dl/),
 [Node support schedule](https://nodejs.org/en/about/previous-releases),
 [Leaflet stable downloads](https://leafletjs.com/download.html).
 
+## Shared-tooling alignment pending
+
+The current skill's development-machine defaults are Go SDKs under
+`/home/luka/sdk/` and shared Playwright under `/home/luka/dev/playwright-tools`.
+Select a suitable installed stable version through verified existing entry points;
+the skill's example SDK version is not a project pin. `/home/luka/go` is not the
+compiler default; this does not invalidate the separate `$HOME/go/bin/govulncheck`
+tool-output location or authorize deleting anything.
+
+The last validated project workflow instead records Go 1.26.8 from `/usr/local/go`
+and project-local pinned Playwright 1.63.0 with matching cached Chromium. The local
+browser setup was explicitly requested and tested in September. No compatibility
+reason requiring a permanent local exception has yet been demonstrated, and no
+shared-tool integration or current installation was inspected in this audit.
+
+Before a new install or tooling change, agree whether to migrate to the shared
+workflow or retain a justified, versioned exception with a review condition. In an
+authorized execution pass, inspect the shared tooling's own setup documentation,
+review the existing project helpers, and put verified tool selection/diagnostics
+inside those helpers without machine-specific paths in the shipped application.
+Do not invent a shared selector command, remove dependency pins on assumption, or
+upgrade shared tools as a side effect. Preserve reproducibility, relevant lockfile
+and dependency-audit coverage, matching browser versions, and the existing source/
+release regressions. Rebuild and validate artifacts after a compiler change; keep
+the module's minimum independent. No such migration is implemented by these docs.
+
+The commands below describe the last validated local setup, not a direction to
+duplicate shared installations. Existing project Python module invocation is also
+intentional: GDAL bindings are used directly and package-relative imports require
+module execution. Standard GIS helpers already encapsulate it. Any future helper
+for standalone prerequisite checks must preserve that behavior and follow the
+skill's safe no-argument entry-point policy; no new helper is claimed here.
+
 ## Development-only installation
 
 End users need only the executable and internet access for tiles. Maintainers
 need a supported Go compiler (module minimum 1.26), Python with GDAL 3.10+/GEOS,
-ShellCheck, and supported Node.js 22+ with npm. From the repository root:
+ShellCheck, and supported Node.js 22+ with npm. If the documented local browser
+setup is selected after the alignment review above, reproduce it from the root:
 
 ```bash
 npm ci
@@ -193,6 +231,14 @@ and follow the setup checklist. Only test-owned Linux instances are automaticall
 started/stopped. Rebuilding does not replace a separate user-owned process.
 GitHub Release publication remains a separate explicit action.
 
+For an authorized rollback, retain a previously reviewed executable before replacing
+it, stop only the identified user-owned instance with the user's approval, and run
+that executable using the normal version/health checks. Its embedded UI/data return
+together; rebuilding the current checkout is not a rollback. There is no managed
+rollback service or database migration. Do not reset Git history or restore generated
+source files automatically; data-publication recovery is a separate procedure in
+`DATA.md`. No rollback was exercised by the documentation audit.
+
 Retain human screenshot/live-map review, native Windows startup/browser launch/
 shutdown, and real mobile/touch checks. Emulation is not a physical-device test.
 No private-state backup is needed for this stateless app; ask before backing up
@@ -209,6 +255,18 @@ Review CSP, provider attribution/terms, artifact privacy, and loopback exposure
 when changing integrations. Do not weaken CSP to silence a failed browser test.
 
 ## Dated review log
+
+### 2026-11-13 — Documentation handover audit only
+
+- Confirmed installed skill, full rulebook, and operations reference revision
+  2026-11-08.2. Preserved the September test/scan records and flagged the shared-tool
+  transition for a future decision instead of asserting that it had been performed.
+- Last recorded security/upstream review remains 2026-09-12; the October review target
+  has passed. No fresh tool-version, vulnerability, provider, or legal-source check.
+- Reviewed documentation and its diff only. No source/configuration/raw-data
+  inspection, dependency installation, runtime checks, build, test, deployment,
+  regeneration, or host changes. Current raw-file presence, running version/health,
+  and native Windows behavior remain unverified by this audit.
 
 ### 2026-09-12 — 0.3.2 workflow validation
 
