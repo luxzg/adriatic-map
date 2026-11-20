@@ -166,10 +166,16 @@ test("real embedded assets, painted geometry, controls and responsive layout", a
   await expect.poll(async () => (await pixels(page)).painted).toBe(0);
   await page.check("#overlay-toggle");
   await expect.poll(async () => (await pixels(page)).blue).toBeGreaterThan(100);
-  const tile = await page.locator(".leaflet-tile-pane img").first().getAttribute("src");
+  const loadedTiles = page.locator(".leaflet-tile-pane img.leaflet-tile-loaded");
+  await expect(loadedTiles.first()).toBeVisible();
+  const tile = await loadedTiles.first().getAttribute("src");
+  const zoom = Number(new URL(tile).pathname.split("/")[1]);
   await page.locator(".leaflet-control-zoom-in").click();
-  await expect.poll(() => page.locator(".leaflet-tile-pane img").first().getAttribute("src")).not.toBe(tile);
-  await expect(page.locator("#map")).not.toHaveClass(/leaflet-zoom-anim/);
+  // Leaflet can retain lower-zoom tiles while loading the next level.
+  await expect(page.locator(
+    `.leaflet-tile-pane img.leaflet-tile-loaded[src^="https://tile.openstreetmap.org/${zoom + 1}/"]`,
+  ).first()).toBeVisible();
+  await expect(page.locator(".leaflet-map-pane")).not.toHaveClass(/\bleaflet-zoom-anim\b/);
   const transform = await page.locator(".leaflet-map-pane").getAttribute("style");
   const viewport = page.viewportSize();
   await page.mouse.move(viewport.width * 0.7, viewport.height * 0.75);

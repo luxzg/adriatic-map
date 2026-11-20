@@ -11,8 +11,10 @@ geographic data.
 
 ## Status
 
-Version 0.3.2 isolates test builds from release binaries, safely stages complete
-five-band generations, and expands keyboard/error/race regression coverage.
+Version 0.3.3 refreshes the release compiler to Go 1.26.11 and adds shared SDK
+selection to the shell helpers. Version 0.3.2 isolated test builds from release
+binaries, staged complete five-band generations, and expanded keyboard, error,
+and race regression coverage.
 Map behavior and the reviewed coastline data are unchanged. The online OpenSeaMap
 Seamarks layer remains enabled by default with an
 independent toggle. It retains the five precomputed distance overlays, color controls,
@@ -89,11 +91,12 @@ Full testing requires a supported Go compiler (module minimum 1.26), Python 3 wi
 GDAL 3.10+ bindings, ShellCheck, and supported Node.js 22+ with npm. Browser tests
 last used project-local Playwright and matching Chromium; security checks use
 govulncheck. The newer shared-tool policy requires an
-[alignment decision](docs/MAINTENANCE.md#shared-tooling-alignment-pending) before
-new tooling installs or changes.
+[Playwright alignment decision](docs/MAINTENANCE.md#shared-playwright-alignment-pending)
+before new browser tooling installs or changes.
 Python/GDAL are needed for tests even without regenerating data.
 Building or running the application alone needs only Go. See the
-[prerequisite instructions](PROJECT_SETUP.md#gis-maintainer-prerequisites).
+[prerequisite instructions](PROJECT_SETUP.md#gis-maintainer-prerequisites) and
+[shared Go SDK selection](docs/MAINTENANCE.md#shared-go-sdk-selection).
 
 On Linux, run the complete test/vet/check workflow and build both platform binaries:
 

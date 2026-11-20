@@ -8,8 +8,8 @@ Only active work belongs here.
   of the 2026-11-13 documentation audit. Ask the user to schedule the next authorized
   tool/dependency/security pass using `docs/MAINTENANCE.md`. Keep the 2026-09-12
   results dated; no current clean-scan or supported-version claim follows from them.
-- **P1 — Tooling decision before installs/changes:** reconcile the newer shared Go
-  SDK/Playwright policy with the previously validated local workflow. Assess existing
+- **P1 — Playwright tooling decision before installs/changes:** reconcile the
+  shared Playwright policy with the previously validated local workflow. Assess existing
   shared entry points and compatibility, then agree migration or a justified local
   exception. Adapt existing helpers and regression checks if approved; do not
   silently remove pins or install duplicates. See `docs/MAINTENANCE.md` for scope.
@@ -30,7 +30,7 @@ symbol appearance, physical touch devices, and native Windows remain distinct.
   rendered-browser review.
 - User-check the 0.3.0 default-enabled Seamarks layer, toggle, attribution, mobile
   layout, and offline/error behavior using `PROJECT_SETUP.md`.
-- Replace the separately running instance with 0.3.2 and verify `/healthz`; the
+- Replace any separately running older instance with 0.3.3 and verify `/healthz`; the
   user's 2026-09-12 confirmation that the previous build works remains recorded.
 - Run and visually inspect the Windows binary before describing Windows runtime
   behavior as user-validated or publishing a tagged cross-platform release.

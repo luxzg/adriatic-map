@@ -2,6 +2,19 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.3.3 - 2026-11-20 08:47 CET
+
+- Use the installed Go 1.26.11 SDK for Linux development and the Linux/Windows
+  release binaries. Keep the module minimum at Go 1.26. This compiler update
+  includes the fixes listed in the [Go release history](https://go.dev/doc/devel/release).
+- Share SDK selection across shell helpers. Prefer the highest patch in the module
+  series from the shared SDK directory, with a portable fallback to Go on PATH.
+  Add regression coverage for patch ordering, incomplete and prerelease SDKs,
+  other series, and fallback.
+- Exclude repository agent state directories from Git under the current coding rules.
+- Check for a loaded tile at the expected zoom level in the browser suite so
+  retained lower-zoom tiles do not hide a successful zoom.
+
 ## Documentation - 2026-11-13 11:39 CET
 
 - Audited accessible project history and documentation for continuation without the

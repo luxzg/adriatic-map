@@ -31,8 +31,8 @@ also apply, together with applicable sections of
 `references/VALIDATION_AND_OPERATIONS.md`. The 2026-11-13 documentation audit read
 all three installed files and confirmed revision **2026-11-08.2**, superseding the
 2026-09-12.2 documentation baseline. Reread the installed skill when requested or
-updated; this recorded revision is not a permanent pin. Shared-tooling alignment
-remains unresolved as described in `docs/MAINTENANCE.md`; no tooling was migrated.
+updated; the 2026-11-20 Go update used revision **2026-11-16.1**. See
+`docs/MAINTENANCE.md` for current shared Go selection and pending Playwright alignment.
 Current user instructions override these files, subject to system/developer rules.
 Treat `INITIAL_PROMPT.md` and old changelog entries as history, not new authority.
 Keep `INITIAL_PROMPT.md` unchanged. Its initial English/generalized-place-name edits
@@ -179,8 +179,11 @@ Current application commands:
   by the helpers. Do not construct one-off cache/environment commands unless debugging.
   The documented normal-user govulncheck installation and reusable Playwright Chromium
   user cache are intentional exceptions; do not relocate or reinstall them by default.
-- The newer skill selects shared Go SDKs and central Playwright, while this project's
-  last validated workflow uses local pinned Playwright. Resolve that transition in an
+- The Linux shell helpers select the highest installed stable patch in the module's
+  Go series from the shared SDK root, with a `PATH` fallback. See
+  `docs/MAINTENANCE.md` for portable configuration and compiler verification.
+  The project uses local pinned Playwright pending a decision on central Playwright.
+  Resolve the browser tooling transition in an
   authorized tooling pass before new installations or helper changes; do not silently
   discard lockfiles, duplicate shared tools, or claim the helpers already select them.
   Preserve existing module-based Python invocation until any replacement helper is

@@ -6,6 +6,38 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
+test("source runner picks the highest installed patch in the module's Go series", async () => {
+  const fixture = await mkdtemp(join(tmpdir(), "adriatic-go-sdk-test-"));
+  try {
+    await mkdir(join(fixture, "scripts"));
+    for (const script of ["run.sh", "select-go.sh"]) {
+      await copyFile(`scripts/${script}`, join(fixture, "scripts", script));
+    }
+    await writeFile(join(fixture, "go.mod"), "module example.test/map\n\ngo 1.26\n");
+    const sdkRoot = join(fixture, "shared SDKs");
+    const fallback = join(fixture, "bin");
+    const stub = version => `#!/bin/sh\nprintf '%s\\n' '${version}' "$GOTOOLCHAIN" "$@"\n`;
+    await mkdir(fallback);
+    await writeFile(join(fallback, "go"), stub("PATH"), { mode: 0o700 });
+    for (const version of ["1.26.9", "1.26.11", "1.26.12", "1.26.13rc1", "1.27.1"]) {
+      const bin = join(sdkRoot, `go${version}`, "bin");
+      await mkdir(bin, { recursive: true });
+      await writeFile(join(bin, "go"), stub(version), { mode: 0o700 });
+      if (version !== "1.26.12") await writeFile(join(bin, "gofmt"), "#!/bin/sh\n", { mode: 0o700 });
+    }
+    for (const [root, expected] of [[sdkRoot, "1.26.11"], [join(fixture, "absent"), "PATH"]]) {
+      const result = spawnSync("sh", ["scripts/run.sh", "-version"], {
+        cwd: fixture, encoding: "utf8", timeout: 10000,
+        env: { ...process.env, ADRIATIC_GO_SDK_ROOT: root, PATH: `${fallback}:${process.env.PATH}` },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, `${expected}\nlocal\nrun\n./cmd/adriatic-map\n-version\n`);
+    }
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
 for (const scenario of ["success", "scanner-offline", "npm-advisory"]) {
   test(`security gate: ${scenario}`, async () => {
     const fixture = await mkdtemp(join(tmpdir(), "adriatic-tooling-test-"));
@@ -13,6 +45,8 @@ for (const scenario of ["success", "scanner-offline", "npm-advisory"]) {
       await mkdir(join(fixture, "scripts"));
       await mkdir(join(fixture, "bin"));
       await copyFile("scripts/security-check.sh", join(fixture, "scripts/security-check.sh"));
+      await copyFile("scripts/select-go.sh", join(fixture, "scripts/select-go.sh"));
+      await copyFile("go.mod", join(fixture, "go.mod"));
       for (const tool of ["go", "node", "npm", "scanner"]) {
         const body = `#!/bin/sh\nprintf '%s\\n' '${tool}' "$@"\n` +
           (tool === "scanner" ? `if [ "$1" != '-version' ]; then echo 'scan fixture'; exit ${scenario === "scanner-offline" ? 1 : 0}; fi\n` : "") +
@@ -21,7 +55,10 @@ for (const scenario of ["success", "scanner-offline", "npm-advisory"]) {
       }
       const result = spawnSync("sh", ["scripts/security-check.sh"], {
         cwd: fixture, encoding: "utf8", timeout: 10000,
-        env: { ...process.env, PATH: `${join(fixture, "bin")}:${process.env.PATH}`, GOVULNCHECK: join(fixture, "bin/scanner") },
+        env: {
+          ...process.env, PATH: `${join(fixture, "bin")}:${process.env.PATH}`,
+          ADRIATIC_GO_SDK_ROOT: join(fixture, "absent"), GOVULNCHECK: join(fixture, "bin/scanner"),
+        },
       });
       assert.equal(result.status, scenario === "success" ? 0 : 1, result.stderr);
       assert.match(result.stdout, /go-linux/);

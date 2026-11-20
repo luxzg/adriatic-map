@@ -5,6 +5,14 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-11-20 — Shared Go SDK and 0.3.3 compiler update
+
+- Adopted the installed Go 1.26.11 compiler through shared SDK selection for the
+  shell workflow. The module minimum is still 1.26.
+- Added SDK selection regressions and whole-directory Git exclusions for local
+  agent state. The Playwright tooling decision and manual checks remain in `TODO.md`.
+- See `docs/MAINTENANCE.md` for dated validation and binary identity checks.
+
 ### 2026-11-13 — Documentation handover audit
 
 - Read the critical project documentation and installed skill/reference files;

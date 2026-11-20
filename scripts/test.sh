@@ -7,6 +7,9 @@ GOMODCACHE="${GOMODCACHE:-$project_root/.gomodcache}"
 export GOCACHE
 export GOMODCACHE
 cd "$project_root"
+# shellcheck source=scripts/select-go.sh
+. "$project_root/scripts/select-go.sh"
+go version
 
 for script in scripts/*.sh; do
     sh -n "$script"

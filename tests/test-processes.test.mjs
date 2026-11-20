@@ -14,12 +14,19 @@ test("build test mode preserves release binaries and rejects path aliases", asyn
   const root = await mkdtemp(join(tmpdir(), "adriatic-build-fixture-"));
   try {
     for (const path of ["scripts", "bin", "dist", ".build/test-build.fixture"]) await mkdir(join(root, path), { recursive: true });
-    await copyFile("scripts/build-release.sh", join(root, "scripts/build-release.sh"));
+    for (const script of ["build-release.sh", "select-go.sh"]) {
+      await copyFile(`scripts/${script}`, join(root, "scripts", script));
+    }
+    await copyFile("go.mod", join(root, "go.mod"));
     await writeFile(join(root, "bin/go"), '#!/bin/sh\nif [ "$1" = build ]; then\nwhile [ "$1" != -o ]; do shift; done\nshift\nprintf "fixture build\\n" > "$1"\nfi\n', { mode: 0o700 });
     const outputs = ["adriatic-map-linux-amd64", "adriatic-map-windows-amd64.exe"];
     for (const file of outputs) await writeFile(join(root, "dist", file), "user release sentinel");
     const build = (output) => spawnSync("sh", ["scripts/build-release.sh", "--test-output", output], {
-      cwd: root, encoding: "utf8", timeout: 10000, env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` },
+      cwd: root, encoding: "utf8", timeout: 10000,
+      env: {
+        ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`,
+        ADRIATIC_GO_SDK_ROOT: join(root, "absent"),
+      },
     });
     const output = join(root, ".build/test-build.fixture");
     const result = build(output);

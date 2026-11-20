@@ -50,10 +50,10 @@ environments, build outputs, secrets, and intermediates are ignored by `.gitigno
 
 ## Current task workflow
 
-Follow the installed coding skill and `AGENTS.md`; the latest documentation audit
-confirmed revision 2026-11-08.2 on 2026-11-13. The shared-tooling transition is an open
-decision in `docs/MAINTENANCE.md`, not an implemented migration. Execution work uses
-the relevant validation gates there. Documentation-only work uses document/diff review without
+Follow the installed coding skill and `AGENTS.md`. The Go helpers now use the
+[shared SDK selection](docs/MAINTENANCE.md#shared-go-sdk-selection); Playwright
+alignment remains open. Execution work uses the validation gates in
+`docs/MAINTENANCE.md`. Documentation-only work uses document/diff review without
 builds, tests, installs, deployments, or version bumps unless separately authorized.
 An answer-only request does not authorize edits. Current user restrictions also
 override the usual per-pass commit/push workflow.
@@ -163,7 +163,7 @@ diff for whitespace errors. A missing Node.js prints an explicit skip warning;
 install supported Node.js 22+ for full validation. ShellCheck is required alongside
 POSIX syntax checks; Go formatting is checked without modifying files. Browser
 tests used `npm ci` and `npx playwright install chromium` in the validated local
-workflow; consult the pending shared-tooling alignment before installing anew. The
+workflow; consult the pending shared Playwright alignment before installing anew. The
 release script cross-builds Linux amd64 and Windows amd64 binaries into ignored
 `dist/` and prints SHA-256 checksums. The server binds only to loopback by default and
 opens the system browser; use `-open=false` in automated or headless environments.

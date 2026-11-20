@@ -8,6 +8,8 @@
 *.pfx
 credentials.*
 secrets.*
+.codex/
+.agents/
 
 # Operating-system and editor state
 .DS_Store

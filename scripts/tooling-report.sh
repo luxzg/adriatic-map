@@ -2,6 +2,8 @@
 set -eu
 project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
+# shellcheck source=scripts/select-go.sh
+. "$project_root/scripts/select-go.sh"
 date -u '+Tooling review: %Y-%m-%dT%H:%M:%SZ'
 go version
 go env GOROOT GOTOOLCHAIN

@@ -6,12 +6,10 @@ checks are not a promise of permanent security or navigation accuracy.
 
 ## Scope and evidence
 
-The documentation was reviewed against installed skill revision 2026-11-08.2 and
-its validation/operations reference on 2026-11-13. Shared-tooling alignment below is
-still unresolved; the last execution validation predates that policy. This describes
-execution work, not permission to run commands during a documentation-only or
-answer-only task. Check current
-tools and approval boundaries before acting; absence of a dedicated browser tool
+The 2026-11-13 audit used skill revision 2026-11-08.2. The 2026-11-20 Go update
+used revision 2026-11-16.1 and adopted shared Go SDK selection. Shared Playwright
+remains a separate decision. This workflow applies to authorized execution work.
+Check current tools and approval boundaries before acting; absence of a dedicated browser tool
 does not by itself rule out the documented local Playwright workflow.
 
 Keep one authoritative record per topic: `TODO.md` owns pending proposals and open
@@ -69,38 +67,32 @@ References: [Go releases](https://go.dev/dl/),
 [Node support schedule](https://nodejs.org/en/about/previous-releases),
 [Leaflet stable downloads](https://leafletjs.com/download.html).
 
-## Shared-tooling alignment pending
+## Shared Go SDK selection
 
-The current skill's development-machine defaults are Go SDKs under
-`/home/luka/sdk/` and shared Playwright under `/home/luka/dev/playwright-tools`.
-Select a suitable installed stable version through verified existing entry points;
-the skill's example SDK version is not a project pin. `/home/luka/go` is not the
-compiler default; this does not invalidate the separate `$HOME/go/bin/govulncheck`
-tool-output location or authorize deleting anything.
+The shell helpers for run, test, release builds, tooling reports, and security
+checks share `scripts/select-go.sh`. Smoke and browser helpers inherit its
+selection through their build and run entry points. It looks for complete,
+stable patch installations in the series declared in `go.mod` under
+`$HOME/sdk` and chooses the highest numeric patch. Set
+`ADRIATIC_GO_SDK_ROOT` to an absolute directory containing the SDKs on hosts
+with a different layout. If no matching installation is found, the helpers
+use the installed Go on `PATH`. They set `GOTOOLCHAIN=local` so the selected
+compiler supplies the standard library without an automatic SDK download.
+The native Windows PowerShell helper uses Go on `PATH`; check that version
+before building there. The Go module minimum remains 1.26.
 
-The last validated project workflow instead records Go 1.26.8 from `/usr/local/go`
-and project-local pinned Playwright 1.63.0 with matching cached Chromium. The local
-browser setup was explicitly requested and tested in September. No compatibility
-reason requiring a permanent local exception has yet been demonstrated, and no
-shared-tool integration or current installation was inspected in this audit.
+Build output reports the Go toolchain and each binary's embedded build metadata.
+`$HOME/go/bin/govulncheck` remains a scanner location. For a compiler update,
+rebuild both targets and verify the running version after any separately
+authorized deployment.
 
-Before a new install or tooling change, agree whether to migrate to the shared
-workflow or retain a justified, versioned exception with a review condition. In an
-authorized execution pass, inspect the shared tooling's own setup documentation,
-review the existing project helpers, and put verified tool selection/diagnostics
-inside those helpers without machine-specific paths in the shipped application.
-Do not invent a shared selector command, remove dependency pins on assumption, or
-upgrade shared tools as a side effect. Preserve reproducibility, relevant lockfile
-and dependency-audit coverage, matching browser versions, and the existing source/
-release regressions. Rebuild and validate artifacts after a compiler change; keep
-the module's minimum independent. No such migration is implemented by these docs.
+## Shared Playwright alignment pending
 
-The commands below describe the last validated local setup, not a direction to
-duplicate shared installations. Existing project Python module invocation is also
-intentional: GDAL bindings are used directly and package-relative imports require
-module execution. Standard GIS helpers already encapsulate it. Any future helper
-for standalone prerequisite checks must preserve that behavior and follow the
-skill's safe no-argument entry-point policy; no new helper is claimed here.
+The project uses local pinned Playwright 1.63.0 with matching cached Chromium.
+Before changing that setup, assess the shared Playwright entry points and matching
+browser, preserve lockfile and audit coverage, and rerun source/release
+regressions. Agree on migration or a justified local exception before removing
+the current pins or making new installations.
 
 ## Development-only installation
 
@@ -225,7 +217,7 @@ To use the rebuilt Linux release, stop your old instance with Ctrl+C and run:
 ```
 
 Open the printed URL and its `/healthz`; verify `status: ok` and the expected
-version (currently 0.3.2). A new port avoids previous immutable vendor caches.
+version (currently 0.3.3). A new port avoids previous immutable vendor caches.
 For Windows, copy the rebuilt `.exe`, stop the old instance, start the new one,
 and follow the setup checklist. Only test-owned Linux instances are automatically
 started/stopped. Rebuilding does not replace a separate user-owned process.
@@ -255,6 +247,26 @@ Review CSP, provider attribution/terms, artifact privacy, and loopback exposure
 when changing integrations. Do not weaken CSP to silence a failed browser test.
 
 ## Dated review log
+
+### 2026-11-20 — Go 1.26.11 / application 0.3.3
+
+- Adopted shared Go SDK selection and verified `go1.26.11 linux/amd64` with the
+  installed SDK and the standard helpers. The module minimum is still Go 1.26.
+  See the [official patch release history](https://go.dev/doc/devel/release).
+- The standard suite passed Go tests/vet, ShellCheck, 31 GIS tests, all 1,353
+  source classifications across the five bands, and JavaScript tests. The build
+  isolation fixture now includes the SDK selector and still exercises Go on PATH.
+- The isolated smoke build reported Go 1.26.11 in both binary targets. The
+  Linux executable reported 0.3.3 and passed version, health, and embedded
+  resource checks. Native Windows execution and user-instance replacement
+  remain manual.
+- The initial desktop browser run timed out waiting for Leaflet's first tile
+  node to change after zooming. The revised check requires a loaded tile at
+  the next zoom level and waits for Leaflet's map-pane animation to finish.
+  The rerun passed all 48 deterministic cases across source-run and release
+  modes. Both test-owned servers stopped.
+- This compiler refresh leaves the broader dependency and security review
+  overdue. The last recorded scan remains 2026-09-12.
 
 ### 2026-11-13 — Documentation handover audit only
 

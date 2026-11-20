@@ -3,6 +3,8 @@ set -eu
 
 project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
+# shellcheck source=scripts/select-go.sh
+. "$project_root/scripts/select-go.sh"
 GOCACHE="${GOCACHE:-$project_root/.gocache}"
 GOMODCACHE="${GOMODCACHE:-$project_root/.gomodcache}"
 export GOCACHE GOMODCACHE
