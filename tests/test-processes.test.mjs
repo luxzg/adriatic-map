@@ -14,12 +14,12 @@ test("build test mode preserves release binaries and rejects path aliases", asyn
   const root = await mkdtemp(join(tmpdir(), "adriatic-build-fixture-"));
   try {
     for (const path of ["scripts", "bin", "dist", ".build/test-build.fixture"]) await mkdir(join(root, path), { recursive: true });
-    for (const script of ["build-release.sh", "select-go.sh"]) {
+    for (const script of ["build-release.sh", "select-sdk.sh"]) {
       await copyFile(`scripts/${script}`, join(root, "scripts", script));
     }
     await copyFile("go.mod", join(root, "go.mod"));
     await writeFile(join(root, "bin/go"), '#!/bin/sh\nif [ "$1" = build ]; then\nwhile [ "$1" != -o ]; do shift; done\nshift\nprintf "fixture build\\n" > "$1"\nfi\n', { mode: 0o700 });
-    const outputs = ["adriatic-map-linux-amd64", "adriatic-map-windows-amd64.exe"];
+    const outputs = ["adriatic-map-linux-amd64", "adriatic-map-linux-arm64", "adriatic-map-windows-amd64.exe"];
     for (const file of outputs) await writeFile(join(root, "dist", file), "user release sentinel");
     const build = (output) => spawnSync("sh", ["scripts/build-release.sh", "--test-output", output], {
       cwd: root, encoding: "utf8", timeout: 10000,
@@ -35,6 +35,7 @@ test("build test mode preserves release binaries and rejects path aliases", asyn
       assert.equal(await readFile(join(root, "dist", file), "utf8"), "user release sentinel");
       assert.equal(await readFile(join(output, file), "utf8"), "fixture build\n");
     }
+    assert.match(await readFile(join(output, "SHA256SUMS"), "utf8"), /  adriatic-map-linux-arm64\n/);
     assert.equal(build(join(root, "dist")).status, 2);
     assert.equal(build(output).status, 2, "test builds must not overwrite existing artifacts");
     await symlink(join(root, "dist"), join(root, ".build/test-build.alias"));

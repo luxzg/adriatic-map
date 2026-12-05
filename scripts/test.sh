@@ -7,8 +7,10 @@ GOMODCACHE="${GOMODCACHE:-$project_root/.gomodcache}"
 export GOCACHE
 export GOMODCACHE
 cd "$project_root"
-# shellcheck source=scripts/select-go.sh
-. "$project_root/scripts/select-go.sh"
+# shellcheck source=scripts/select-sdk.sh
+. "$project_root/scripts/select-sdk.sh"
+select_go_sdk
+select_node_sdk
 go version
 
 for script in scripts/*.sh; do
@@ -32,6 +34,7 @@ fi
 go test -count=1 ./...
 go vet ./...
 if command -v node >/dev/null 2>&1; then
+    node --version
     node --check web/app.js
     node --check web/map-tools.js
     node web/map-tools.test.js

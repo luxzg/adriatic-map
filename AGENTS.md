@@ -32,7 +32,7 @@ also apply, together with applicable sections of
 all three installed files and confirmed revision **2026-11-08.2**, superseding the
 2026-09-12.2 documentation baseline. Reread the installed skill when requested or
 updated; the 2026-11-20 Go update used revision **2026-11-16.1**. See
-`docs/MAINTENANCE.md` for current shared Go selection and pending Playwright alignment.
+`docs/MAINTENANCE.md` for shared Go and Node selection and the pinned browser tooling.
 Current user instructions override these files, subject to system/developer rules.
 Treat `INITIAL_PROMPT.md` and old changelog entries as history, not new authority.
 Keep `INITIAL_PROMPT.md` unchanged. Its initial English/generalized-place-name edits
@@ -141,7 +141,10 @@ Current application commands:
   `./scripts/generate-data.sh --resume-publication` (see `docs/DATA.md`)
 - Validate one distance against the local raw source:
   `./scripts/validate-data.sh <1|3|6|12|20>`
-- Build Linux and Windows release binaries: `./scripts/build-release.sh`
+- Build Linux x64, Linux ARM64, and Windows x64 release binaries: `./scripts/build-release.sh`
+- Check clean-commit artifacts: `./scripts/github-release.sh check`
+- Publish an authorized release from pushed main: `./scripts/github-release.sh publish`
+- Verify release tag and published digests: `./scripts/github-release.sh verify`
 - Run from source: `./scripts/run.sh`
 - Run on a chosen loopback port: `./scripts/run.sh -listen 127.0.0.1:<port>`
 - Run on an automatically selected free port: `./scripts/run.sh -listen 127.0.0.1:0`
@@ -150,8 +153,8 @@ Current application commands:
 - Scan Go targets and all npm dependencies (online): `./scripts/security-check.sh`
 - Test real source-run/release browsers with synthetic tiles: `./scripts/test-browser.sh`
 - Opt-in public-provider browser check: `./scripts/test-browser.sh --live`
-- Reproduce development-only browser dependencies: `npm ci`
-- Verify/download matching Chromium: `npx playwright install chromium`
+- Reproduce development-only browser dependencies: `./scripts/browser-deps.sh install`
+- Verify/download matching Chromium: `./scripts/browser-deps.sh chromium`
 
 ## Standard-command policy
 
@@ -179,13 +182,10 @@ Current application commands:
   by the helpers. Do not construct one-off cache/environment commands unless debugging.
   The documented normal-user govulncheck installation and reusable Playwright Chromium
   user cache are intentional exceptions; do not relocate or reinstall them by default.
-- The Linux shell helpers select the highest installed stable patch in the module's
-  Go series from the shared SDK root, with a `PATH` fallback. See
-  `docs/MAINTENANCE.md` for portable configuration and compiler verification.
-  The project uses local pinned Playwright pending a decision on central Playwright.
-  Resolve the browser tooling transition in an
-  authorized tooling pass before new installations or helper changes; do not silently
-  discard lockfiles, duplicate shared tools, or claim the helpers already select them.
+- Linux shell helpers select the newest compatible stable Go and Node SDKs under
+  the shared SDK roots, with a `PATH` fallback. See `docs/MAINTENANCE.md`.
+  The shared Playwright installation provides the library; this project needs the
+  pinned `@playwright/test` runner and reuses the standard Chromium cache.
   Preserve existing module-based Python invocation until any replacement helper is
   implemented and verified. For new helpers, follow the current skill's safe bare
   entry-point and bounded-argument rules; routine commands remain separate calls.
@@ -206,7 +206,7 @@ Current application commands:
   clean them up, and never write `dist/`. Keep browser runs sequential because their
   screenshot/log paths are shared. Only explicit release builds write `dist/`; do not
   overwrite a user-deployed output tree for testing.
-  After compiler updates rebuild both binaries, verify build/runtime versions, and
+  After compiler updates rebuild all three binaries, verify build/runtime versions, and
   ask the user to replace any separate running instance; no managed deployment exists.
   Keep module minimum, compiler, built artifact, and running version distinct.
   Rebuilding to verify the finalized version does not itself require another bump.

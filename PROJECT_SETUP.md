@@ -50,9 +50,8 @@ environments, build outputs, secrets, and intermediates are ignored by `.gitigno
 
 ## Current task workflow
 
-Follow the installed coding skill and `AGENTS.md`. The Go helpers now use the
-[shared SDK selection](docs/MAINTENANCE.md#shared-go-sdk-selection); Playwright
-alignment remains open. Execution work uses the validation gates in
+Follow the installed coding skill and `AGENTS.md`. The Go and Node helpers use
+[shared SDK selection](docs/MAINTENANCE.md#shared-sdk-selection). Execution work uses the validation gates in
 `docs/MAINTENANCE.md`. Documentation-only work uses document/diff review without
 builds, tests, installs, deployments, or version bumps unless separately authorized.
 An answer-only request does not authorize edits. Current user restrictions also
@@ -162,10 +161,10 @@ and application event handlers when Node.js is available, and checks the working
 diff for whitespace errors. A missing Node.js prints an explicit skip warning;
 install supported Node.js 22+ for full validation. ShellCheck is required alongside
 POSIX syntax checks; Go formatting is checked without modifying files. Browser
-tests used `npm ci` and `npx playwright install chromium` in the validated local
-workflow; consult the pending shared Playwright alignment before installing anew. The
-release script cross-builds Linux amd64 and Windows amd64 binaries into ignored
-`dist/` and prints SHA-256 checksums. The server binds only to loopback by default and
+tests use `./scripts/browser-deps.sh install` and
+`./scripts/browser-deps.sh chromium`. The release script cross-builds Linux amd64,
+Linux arm64, and Windows amd64 into ignored `dist/` and writes `SHA256SUMS`.
+The server binds only to loopback by default and
 opens the system browser; use `-open=false` in automated or headless environments.
 
 The data-generation helper separates each band with one blank line, identifies the
@@ -185,7 +184,7 @@ no test needs to assume that a fixed port is free. The smoke helper builds the r
 binaries, starts the Linux binary on port `0`, verifies all embedded runtime resources,
 compares every served overlay byte-for-byte with its tracked file, and shuts down.
 It also verifies runtime health matches the built version. The builder prints the
-compiler/build information for both targets. Browser and smoke helpers now build into
+compiler/build information for all three targets. Browser and smoke helpers build into
 unique ignored `.build/test-build.*` directories, clean them up on success/failure/
 interruption, and never write `dist/`. Their Linux process-group runner requires
 Node.js 22+. Only `build-release.sh` writes release binaries to `dist/`; do not use
@@ -301,9 +300,29 @@ layer order, error isolation, attribution configuration, and narrowly scoped CSP
 - Release binaries and checksums go in GitHub Releases, not Git history.
 - Application version: SemVer from `0.1.0`; docs-only changes do not bump it.
 
+For an authorized release, run the standard validation and commit the reviewed
+source. Rebuild from that clean commit and check the artifacts before pushing
+and publishing. Run each step separately from the project root:
+
+```bash
+./scripts/build-release.sh
+./scripts/github-release.sh check
+git push origin main
+./scripts/github-release.sh publish
+./scripts/github-release.sh verify
+```
+
+The GitHub CLI helper requires authenticated access to the configured public
+repository and uses the application version for the tag. `check` is local and
+read-only. `publish` verifies that the built commit is on remote `main`, creates
+the tag at that commit, and uploads the three executables and checksum manifest.
+It refuses to move an existing tag. `verify` compares the tag commit and the
+published asset digests with the local files. A bare helper invocation prints
+usage and is the stable approval entry point.
+
 ## Git repository
 
 The repository uses `main`, is connected to the public GitHub `origin`, and is pushed
 after each tested coherent pass when authorized for the current task. Explicit
 no-commit/no-push requests override that workflow. Generated release binaries remain
-ignored and are intended for a later explicit GitHub Release rather than Git history.
+ignored. Publish them through the release helper when requested.

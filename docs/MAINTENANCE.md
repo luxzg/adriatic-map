@@ -39,9 +39,8 @@ different evidence; none substitutes for all the others.
 
 During other project work, if the last recorded review is about one month old,
 prompt the user to review Go patches, Node/npm, Playwright/Chromium, vendored
-Leaflet, and system GIS tools. Next review target: **2026-10-12**. Check sooner
-for relevant advisories or releases. That target is **overdue as of 2026-11-13**;
-the documentation audit did not refresh the 2026-09-12 scan or version results.
+Leaflet, and system GIS tools. The next review date is tracked in `TODO.md`.
+Check sooner for relevant advisories or releases.
 This is not a scheduled background task and does not authorize unattended upgrades,
 deployment, or sensitive backups.
 
@@ -67,52 +66,49 @@ References: [Go releases](https://go.dev/dl/),
 [Node support schedule](https://nodejs.org/en/about/previous-releases),
 [Leaflet stable downloads](https://leafletjs.com/download.html).
 
-## Shared Go SDK selection
+## Shared SDK selection
 
 The shell helpers for run, test, release builds, tooling reports, and security
-checks share `scripts/select-go.sh`. Smoke and browser helpers inherit its
-selection through their build and run entry points. It looks for complete,
-stable patch installations in the series declared in `go.mod` under
-`$HOME/sdk` and chooses the highest numeric patch. Set
-`ADRIATIC_GO_SDK_ROOT` to an absolute directory containing the SDKs on hosts
-with a different layout. If no matching installation is found, the helpers
-use the installed Go on `PATH`. They set `GOTOOLCHAIN=local` so the selected
-compiler supplies the standard library without an automatic SDK download.
+checks share `scripts/select-sdk.sh`. Helpers that use Node, including browser
+and smoke tests, select it the same way. The selector chooses the newest complete
+stable Go SDK at or above the minimum in `go.mod` and Node SDK at or above 22.
+It recognizes `goX.Y.Z` and `node-vX.Y.Z` directories under `$HOME/sdk`.
+On hosts with a different layout, set `ADRIATIC_GO_SDK_ROOT` or
+`ADRIATIC_NODE_SDK_ROOT` to the absolute directory containing the SDKs.
+When no matching SDK exists, the helpers use the executable on `PATH`.
+Go runs with `GOTOOLCHAIN=local` to prevent automatic toolchain downloads.
 The native Windows PowerShell helper uses Go on `PATH`; check that version
 before building there. The Go module minimum remains 1.26.
 
 Build output reports the Go toolchain and each binary's embedded build metadata.
-`$HOME/go/bin/govulncheck` remains a scanner location. For a compiler update,
-rebuild both targets and verify the running version after any separately
-authorized deployment.
+The scanner helper prefers the shared SDK scanner under
+`$HOME/sdk/govulncheck/bin/govulncheck` after any explicit `GOVULNCHECK` override.
+For a compiler update, rebuild all three targets and verify the running version
+after any separately authorized deployment.
 
-## Shared Playwright alignment pending
+## Development-only browser dependencies
 
-The project uses local pinned Playwright 1.63.0 with matching cached Chromium.
-Before changing that setup, assess the shared Playwright entry points and matching
-browser, preserve lockfile and audit coverage, and rerun source/release
-regressions. Agree on migration or a justified local exception before removing
-the current pins or making new installations.
-
-## Development-only installation
-
-End users need only the executable and internet access for tiles. Maintainers
-need a supported Go compiler (module minimum 1.26), Python with GDAL 3.10+/GEOS,
-ShellCheck, and supported Node.js 22+ with npm. If the documented local browser
-setup is selected after the alignment review above, reproduce it from the root:
+This project's tests use the `@playwright/test` runner. The shared Playwright
+installation reviewed on 2026-12-05 provides the browser library without that
+runner. Keep the runner pinned in this project's npm lockfile and reuse the
+standard browser cache. Revisit this choice if the shared tool adds a compatible
+test runner with reproducible version and audit coverage. To prepare a checkout:
 
 ```bash
-npm ci
-npx playwright install chromium
+./scripts/browser-deps.sh install
+./scripts/browser-deps.sh chromium
 ```
 
-The initial addition used `npm install --save-dev --save-exact @playwright/test`.
-Playwright is pinned in `package.json` and `package-lock.json`; update both together.
-These dependencies are not embedded in the Go executable. Matching Chromium is
-downloaded separately from Playwright's official distribution into its normal
-user cache, or reused if already cached. It does not replace the user's browser.
+To update the exact pin in both npm files, use
+`./scripts/browser-deps.sh update VERSION` with a reviewed stable version.
+The Node dependencies stay in the development checkout. Matching Chromium is
+downloaded from Playwright's official distribution into its normal user cache,
+or reused if already cached. The helper disables automatic deletion of older
+browser revisions during installation.
 Ask the user about missing native libraries; do not automatically run
 `playwright install-deps`. [Browser setup](https://playwright.dev/docs/browsers).
+
+## Vulnerability scanner setup
 
 Install/update the scanner as the normal user when needed:
 
@@ -122,7 +118,8 @@ go install golang.org/x/vuln/cmd/govulncheck@latest
 
 This downloads the scanner/build dependencies through Go's module services,
 without adding a runtime dependency to this project's `go.mod`. The helper finds
-the scanner on PATH or at `$HOME/go/bin/govulncheck`; `GOVULNCHECK` can specify
+the scanner in the shared SDK location, on PATH, or at `$HOME/go/bin/govulncheck`;
+`GOVULNCHECK` can specify
 another executable for custom GOBIN/GOPATH setups. The underlying basic command
 is `govulncheck ./...`. [Official tutorial](https://go.dev/doc/tutorial/govulncheck).
 
@@ -164,17 +161,17 @@ Run separately; browser/smoke helpers build isolated test binaries, not `dist/`:
   and outage/retry behavior. Unexpected console errors, exceptions, or workers
   fail tests. Screenshots/logs remain in ignored `.build/browser/`; no private
   profiles, login state, traces, or videos are recorded.
-- `security-check.sh`: `govulncheck -show verbose ./...` for Linux amd64 and
-  Windows amd64, plus `npm audit --include=dev`. All three scans are attempted
+- `security-check.sh`: `govulncheck -show verbose ./...` for Linux amd64, Linux
+  arm64, and Windows amd64, plus `npm audit --include=dev`. All four scans are attempted
   even if one fails. Nonzero results fail the gate: distinguish findings from
   scan/network failure; neither is clean. Symbol/call-level reachability is
   distinct from uncalled module advisories, which still need review. Latest
   outputs are ignored under `.build/security/`; record dated conclusions below.
   Database contents and detection coverage change.
   [npm audit reference](https://docs.npmjs.com/cli/v10/commands/npm-audit/).
-- `smoke-test.sh`: rebuilds both release targets and checks the Linux runtime
+- `smoke-test.sh`: rebuilds all release targets and checks the Linux x64 runtime
   version/health, embedded assets, and exact served overlay bytes. The builder
-  prints checksums and `go version -m` compiler/build evidence for both binaries.
+  prints checksums and `go version -m` compiler/build evidence for all binaries.
   None of these commands regenerate geographic data.
 
 Browser and smoke runners require Node.js 22+ on Linux and share internal lifecycle
@@ -217,11 +214,12 @@ To use the rebuilt Linux release, stop your old instance with Ctrl+C and run:
 ```
 
 Open the printed URL and its `/healthz`; verify `status: ok` and the expected
-version (currently 0.3.3). A new port avoids previous immutable vendor caches.
+version (currently 0.3.4). A new port avoids previous immutable vendor caches.
 For Windows, copy the rebuilt `.exe`, stop the old instance, start the new one,
 and follow the setup checklist. Only test-owned Linux instances are automatically
 started/stopped. Rebuilding does not replace a separate user-owned process.
-GitHub Release publication remains a separate explicit action.
+Native Linux ARM64 and Windows runtime acceptance remain manual. See
+`PROJECT_SETUP.md` for the separate GitHub Release publication workflow.
 
 For an authorized rollback, retain a previously reviewed executable before replacing
 it, stop only the identified user-owned instance with the user's approval, and run
@@ -247,6 +245,21 @@ Review CSP, provider attribution/terms, artifact privacy, and loopback exposure
 when changing integrations. Do not weaken CSP to silence a failed browser test.
 
 ## Dated review log
+
+### 2026-12-05 — Release 0.3.4 toolchain and dependency review
+
+- Validated shared Go 1.27.4, Node.js 26.14.0, npm 11.21.3, GDAL 3.13.3, and
+  project Playwright 1.65.2 with Chromium 159.0.8154.6 (revision 1255). The
+  application has no external Go modules. Leaflet stays on the upstream stable
+  1.x release, 1.9.4, with checked-in integrity tests.
+- Govulncheck 1.10.0, database timestamp 2026-12-04 21:12:45 UTC, reported no
+  findings on Linux x64, Linux ARM64, and Windows x64. npm audit included
+  development dependencies and reported zero vulnerabilities.
+- Standard tests passed, including validation of all five overlays (1,353 grid
+  classifications with no mismatches). All 48 deterministic browser cases passed
+  across source and release modes. The Linux x64 smoke test verified version,
+  health and embedded overlay bytes. Test servers stopped. Native Windows and
+  Linux ARM64 runtime checks and live tile checks remain separate.
 
 ### 2026-11-20 — Go 1.26.11 / application 0.3.3
 

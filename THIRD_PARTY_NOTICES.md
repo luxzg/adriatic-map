@@ -16,7 +16,7 @@ for JS/CSS. CSS comparison normalizes LF to the upstream CRLF line endings.
 
 ## Development-only Playwright
 
-Playwright 1.63.0 and its dependencies are pinned by `package-lock.json` for browser
+Playwright 1.65.2 and its dependencies are pinned by `package-lock.json` for browser
 validation. Playwright is Apache-2.0 licensed; installed notices are under
 `node_modules/`. Its separately installed Chromium build carries its own bundled
 third-party notices. Neither Playwright nor Chromium is shipped in the Go binary.

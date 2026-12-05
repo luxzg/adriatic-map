@@ -2,6 +2,18 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.3.4 - 2026-12-05 16:35 CET
+
+- Build with Go 1.27.4 and validate with Node.js 26.14.0 from the shared SDK
+  directory. The Go module still supports 1.26. Update the development-only
+  Playwright test runner to 1.65.2 with matching Chromium.
+- Add a Linux ARM64 build alongside Linux x64 and Windows x64, with a SHA-256
+  manifest for all three downloads. All executables embed the UI and coastal
+  zones. Linux x64 has runtime coverage; ARM64 and Windows are cross-built.
+- Document download and startup in the README. Add a reusable GitHub CLI
+  helper that checks the source commit, binary targets, and checksums, then
+  publishes and verifies the tagged release.
+
 ## 0.3.3 - 2026-11-20 08:47 CET
 
 - Use the installed Go 1.26.11 SDK for Linux development and the Linux/Windows

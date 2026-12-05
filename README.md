@@ -9,25 +9,35 @@ geographic data.
 > **Informational visualization only. Not an official nautical chart or a substitute
 > for official navigational data.**
 
-## Status
+## Download and run
 
-Version 0.3.3 refreshes the release compiler to Go 1.26.11 and adds shared SDK
-selection to the shell helpers. Version 0.3.2 isolated test builds from release
-binaries, staged complete five-band generations, and expanded keyboard, error,
-and race regression coverage.
-Map behavior and the reviewed coastline data are unchanged. The online OpenSeaMap
-Seamarks layer remains enabled by default with an
-independent toggle. It retains the five precomputed distance overlays, color controls,
-opt-in inspector, and the 0.2.2 state/geometry corrections. The default overlay color
-remains `#0e0af5`. See
-[PROJECT_OUTLINE.md](PROJECT_OUTLINE.md) for the v1 scope and [docs/DATA.md](docs/DATA.md)
-for the exact data method and limitations.
+Choose your executable under **Assets** in the [latest GitHub release](https://github.com/luxzg/adriatic-map/releases/latest).
+The UI and all five distance overlays are built in. You only need the executable
+and a web browser. The OpenStreetMap background and OpenSeaMap seamarks use the
+internet.
 
-Linux execution and automated browser validation are recorded for 0.3.2; native
-Windows testing remains open. The 2026-11-13 documentation audit did not rerun tests
-or security scans. Maintainers resuming work should start with the
-[continuation baseline](PROJECT_SETUP.md#continuation-baseline-and-document-map)
-and [current tasks](TODO.md), including the overdue maintenance review.
+| Platform | Download | Run |
+| --- | --- | --- |
+| Windows x64 | `adriatic-map-windows-amd64.exe` | Double-click the executable |
+| Linux x64 (Intel/AMD) | `adriatic-map-linux-amd64` | Run the Linux commands below |
+| Linux ARM64 | `adriatic-map-linux-arm64` | Use the Linux commands with the ARM64 filename |
+
+On Linux, open a terminal in the download folder:
+
+```bash
+chmod +x adriatic-map-linux-amd64
+./adriatic-map-linux-amd64
+```
+
+The map opens in your browser. If the browser does not open, use the local URL
+printed by the executable. Stop the local server with Ctrl+C or close its
+console window on Windows. The release includes `SHA256SUMS` for verifying the
+downloads and source archives for the exact tagged version.
+
+Version **0.3.4** is built with Go 1.27.4. Linux x64 has automated runtime
+and browser coverage. Linux ARM64 and Windows x64 are cross-built and await
+native runtime checks. See [docs/DATA.md](docs/DATA.md) for the coastline
+method and [PROJECT_SETUP.md](PROJECT_SETUP.md) for development and release details.
 
 ## Included in v1
 
@@ -40,8 +50,7 @@ and [current tasks](TODO.md), including the overdue maintenance review.
 - Quick views for the full Adriatic and Dalmatia.
 - Detailed OSM-derived mainland, island, and islet geometry.
 - Reproducible offline preprocessing; no large live Overpass request at startup.
-- Self-contained Linux and Windows builds without a database; Windows runtime
-  validation remains pending.
+- Self-contained Linux and Windows executables without a database.
 
 The application is a tiny Go executable that serves an embedded local Leaflet
 frontend and prepared overlays. A separate Python GIS tool regenerates the overlays;
@@ -89,18 +98,20 @@ connectivity returns. Offline tile packaging is not supported or planned.
 
 Full testing requires a supported Go compiler (module minimum 1.26), Python 3 with
 GDAL 3.10+ bindings, ShellCheck, and supported Node.js 22+ with npm. Browser tests
-last used project-local Playwright and matching Chromium; security checks use
-govulncheck. The newer shared-tool policy requires an
-[Playwright alignment decision](docs/MAINTENANCE.md#shared-playwright-alignment-pending)
-before new browser tooling installs or changes.
+use the pinned Playwright test runner and matching Chromium. Security checks
+use govulncheck. The shared Go and Node SDKs currently used for validation are
+1.27.4 and 26.14.0.
 Python/GDAL are needed for tests even without regenerating data.
 Building or running the application alone needs only Go. See the
 [prerequisite instructions](PROJECT_SETUP.md#gis-maintainer-prerequisites) and
-[shared Go SDK selection](docs/MAINTENANCE.md#shared-go-sdk-selection).
+[shared SDK selection](docs/MAINTENANCE.md#shared-sdk-selection).
 
-On Linux, run the complete test/vet/check workflow and build both platform binaries:
+On Linux, install the browser test dependencies if needed, then run the checks
+and build the release binaries:
 
 ```bash
+./scripts/browser-deps.sh install
+./scripts/browser-deps.sh chromium
 ./scripts/test.sh
 ./scripts/test-browser.sh
 ./scripts/security-check.sh
@@ -111,12 +122,10 @@ On Linux, run the complete test/vet/check workflow and build both platform binar
 The explicit release build writes ignored `dist/` outputs:
 
 - `adriatic-map-linux-amd64`
+- `adriatic-map-linux-arm64`
 - `adriatic-map-windows-amd64.exe`
+- `SHA256SUMS`
 
-The recorded local browser setup is reproduced with `npm ci` and
-`npx playwright install chromium`; consult the alignment decision above before
-installing anew. These are development-only; the executable still needs no npm or
-Python setup.
 See [maintenance and monthly checks](docs/MAINTENANCE.md) for scanner installation,
 deterministic versus live tests, dated results, and replacing an old running binary
 after a Go update. Browser/smoke tests use disposable `.build/test-build.*` binaries

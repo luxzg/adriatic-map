@@ -5,6 +5,15 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-12-05 — Toolchain update and 0.3.4 release preparation
+
+- Validated Go 1.27.4 and Node.js 26.14.0 from the shared SDKs, the pinned
+  Playwright 1.65.2 test runner, and matching Chromium.
+- Added Linux ARM64 to the release builds, SHA-256 manifests, and the reusable
+  GitHub CLI release helper. Added download and run instructions to the README.
+- Ran the standard checks, browser cases, and all four advisory scans. See
+  `docs/MAINTENANCE.md` for evidence and `TODO.md` for native runtime checks.
+
 ### 2026-11-20 — Shared Go SDK and 0.3.3 compiler update
 
 - Adopted the installed Go 1.26.11 compiler through shared SDK selection for the

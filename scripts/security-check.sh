@@ -3,13 +3,18 @@ set -eu
 
 project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
-# shellcheck source=scripts/select-go.sh
-. "$project_root/scripts/select-go.sh"
+# shellcheck source=scripts/select-sdk.sh
+. "$project_root/scripts/select-sdk.sh"
+select_go_sdk
+select_node_sdk
 GOCACHE="${GOCACHE:-$project_root/.gocache}"
 GOMODCACHE="${GOMODCACHE:-$project_root/.gomodcache}"
 export GOCACHE GOMODCACHE
 
 scanner="${GOVULNCHECK:-}"
+if [ -z "$scanner" ] && [ -x "${HOME:-}/sdk/govulncheck/bin/govulncheck" ]; then
+    scanner="$HOME/sdk/govulncheck/bin/govulncheck"
+fi
 if [ -z "$scanner" ]; then
     scanner=$(command -v govulncheck || true)
 fi
@@ -43,8 +48,9 @@ run_scan() {
 }
 
 # Symbol/call analysis distinguishes reachable findings from uncalled advisories.
-# Scan both release targets, even when this helper runs on Linux.
+# Scan all release targets, even when this helper runs on Linux.
 run_scan go-linux env GOOS=linux GOARCH=amd64 CGO_ENABLED=0 "$scanner" -show verbose ./...
+run_scan go-linux-arm64 env GOOS=linux GOARCH=arm64 CGO_ENABLED=0 "$scanner" -show verbose ./...
 run_scan go-windows env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$scanner" -show verbose ./...
 run_scan npm npm audit --include=dev
 if [ "$result" -eq 0 ]; then
