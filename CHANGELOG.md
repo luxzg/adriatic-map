@@ -2,6 +2,11 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## Documentation - 2026-12-05 16:53 CET
+
+- Replace the README's v1 heading with Features. Document the public clone and
+  distinguish executable downloads, Go-only builds, and maintainer validation.
+
 ## 0.3.4 - 2026-12-05 16:35 CET
 
 - Build with Go 1.27.4 and validate with Node.js 26.14.0 from the shared SDK
