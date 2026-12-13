@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -59,6 +60,21 @@ def sync_directory(path: Path) -> None:
             os.close(descriptor)
 
 
+def publish_new(temporary: Path, destination: Path) -> None:
+    """Linux atomic no-clobber rename, with no second link left on interruption."""
+    checked_path(temporary)
+    checked_path(destination)
+    try:
+        rename = ctypes.CDLL(None, use_errno=True).renameat2
+    except AttributeError as error:
+        raise OSError("GIS publication requires Linux renameat2 support") from error
+    rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+    at_fdcwd, rename_noreplace = -100, 1
+    if rename(at_fdcwd, os.fsencode(temporary), at_fdcwd, os.fsencode(destination), rename_noreplace):
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), destination)
+
+
 def atomic_json(path: Path, document: object, *, compact=False, replace=False) -> None:
     path = checked_path(path)
     if path.exists():
@@ -81,8 +97,7 @@ def atomic_json(path: Path, document: object, *, compact=False, replace=False) -
             regular_file(path)
             os.replace(temporary, path)
         else:
-            # A hard-link publish is exclusive; a concurrently created file is not replaced.
-            os.link(temporary, path)
+            publish_new(temporary, path)
         sync_directory(path.parent)
     finally:
         temporary.unlink(missing_ok=True)

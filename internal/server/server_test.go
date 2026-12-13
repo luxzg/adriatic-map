@@ -116,8 +116,9 @@ func TestSecurityAndCacheHeaders(t *testing.T) {
 		cacheControl string
 	}{
 		{path: "/", cacheControl: "no-cache"},
-		{path: "/data/metadata.json", cacheControl: "public, max-age=3600"},
-		{path: "/vendor/leaflet/leaflet.js", cacheControl: "public, max-age=31536000, immutable"},
+		{path: "/data/metadata.json", cacheControl: "no-cache"},
+		{path: "/data/adriatic_6nm.geojson", cacheControl: "no-cache"},
+		{path: "/vendor/leaflet/leaflet.js?v=1.9.4", cacheControl: "no-cache"},
 	}
 	for _, test := range tests {
 		request := httptest.NewRequest(http.MethodGet, test.path, nil)

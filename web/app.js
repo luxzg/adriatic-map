@@ -115,7 +115,8 @@
   }
 
   async function fetchJson(url) {
-    const response = await fetch(url);
+    // Revalidate even if an earlier executable cached this path for an hour.
+    const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status} for ${url}`);
     }

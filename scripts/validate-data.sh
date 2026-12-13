@@ -1,19 +1,11 @@
 #!/usr/bin/env sh
 set -eu
 
-project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-cd "$project_root"
-python3 -m tools.check_gis
-
-case "${1:-}" in
-    ""|--*)
-        distance_nm=6
-        ;;
-    *)
-        distance_nm=$1
-        shift
-        ;;
-esac
+if [ "$#" -gt 1 ]; then
+    echo "Usage: $0 [1|3|6|12|20]" >&2
+    exit 2
+fi
+distance_nm=${1-6}
 
 case "$distance_nm" in
     1|3|12|20)
@@ -28,8 +20,10 @@ case "$distance_nm" in
         ;;
 esac
 
-python3 -m tools.validate_generated_overlay \
+project_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$project_root"
+python3 -m tools.check_gis
+exec python3 -m tools.validate_generated_overlay \
     --source data/raw/land-polygons-split-4326.zip \
     --overlay "data/generated/adriatic_${distance_nm}nm.geojson" \
-    --metadata "$metadata_path" \
-    "$@"
+    --metadata "$metadata_path"

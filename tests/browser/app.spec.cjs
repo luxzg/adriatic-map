@@ -144,6 +144,10 @@ test("real embedded assets, painted geometry, controls and responsive layout", a
   await expect(page.locator("#seamarks-toggle")).toBeChecked();
   await resetPanelScroll(page);
   await uncovered(page, ".leaflet-control-zoom-in");
+  await uncovered(page, ".leaflet-control-zoom-out");
+  const zoom = await page.locator(".leaflet-control-zoom").boundingBox();
+  const notice = await page.locator(".navigation-notice").boundingBox();
+  expect(zoom.y + zoom.height <= notice.y || zoom.x + zoom.width <= notice.x).toBe(true);
   await uncovered(page, '.leaflet-control-attribution a[href="https://www.openstreetmap.org/copyright"]');
   await uncovered(page, '.leaflet-control-attribution a[href="https://www.openseamap.org/"]');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -169,11 +173,11 @@ test("real embedded assets, painted geometry, controls and responsive layout", a
   const loadedTiles = page.locator(".leaflet-tile-pane img.leaflet-tile-loaded");
   await expect(loadedTiles.first()).toBeVisible();
   const tile = await loadedTiles.first().getAttribute("src");
-  const zoom = Number(new URL(tile).pathname.split("/")[1]);
+  const tileZoom = Number(new URL(tile).pathname.split("/")[1]);
   await page.locator(".leaflet-control-zoom-in").click();
   // Leaflet can retain lower-zoom tiles while loading the next level.
   await expect(page.locator(
-    `.leaflet-tile-pane img.leaflet-tile-loaded[src^="https://tile.openstreetmap.org/${zoom + 1}/"]`,
+    `.leaflet-tile-pane img.leaflet-tile-loaded[src^="https://tile.openstreetmap.org/${tileZoom + 1}/"]`,
   ).first()).toBeVisible();
   await expect(page.locator(".leaflet-map-pane")).not.toHaveClass(/\bleaflet-zoom-anim\b/);
   const transform = await page.locator(".leaflet-map-pane").getAttribute("style");

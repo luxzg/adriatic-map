@@ -62,7 +62,7 @@ separate sea-basin mask.
 ## Publication and recovery
 
 `./scripts/generate-data.sh "SOURCE LAST-MODIFIED TIMESTAMP"` is the supported
-whole-set regeneration command. The POSIX/Linux maintainer runner
+whole-set regeneration command. The Linux maintainer runner
 `tools/generate_data.py` uses Python's standard library plus the existing GDAL
 tools; its process lock uses POSIX `fcntl`. This does not add any end-user runtime
 dependency or change Linux/Windows application support. Do not run generation
@@ -78,8 +78,13 @@ the 64 MiB reserve before each band. This is a conservative preflight, not a quo
 or guarantee against another process filling the disk. The source archive is read
 only; its checksum is checked again before publication. Single-band CLI outputs
 must be new distinct files, not existing accepted outputs or the source itself.
-JSON writes use owned same-directory temporary files and publication after flush;
-validation's explicit `--update-metadata` atomically replaces only its metadata.
+JSON writes use owned same-directory temporary files and publication after flush.
+New files and directories use Linux `renameat2(RENAME_NOREPLACE)` through libc.
+This keeps a newly published journal single-linked even after an abrupt stop.
+Unsupported systems fail instead of overwriting destinations. The standalone
+validation helper accepts only a distance and never updates metadata. During
+generation the internal validator atomically updates staged metadata.
+See the [download record](../data/raw/README.md) for retrieval evidence.
 
 The helper holds an exclusive process lock at `data/work/generation.lock`, released
 by the operating system even after process death. It generates under

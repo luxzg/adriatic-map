@@ -167,8 +167,11 @@ class CoastalBufferTests(unittest.TestCase):
             source = Path(directory) / "source.zip"
             metadata_path = Path(directory) / "metadata.json"
             source.write_bytes(b"source data")
-            retrieved_timestamp = 1_700_000_000
-            os.utime(source, (retrieved_timestamp, retrieved_timestamp))
+            source.with_suffix(".zip.download.json").write_text(json.dumps({
+                "sha256": coastal.sha256_file(source), "bytes": source.stat().st_size,
+                "retrieved_at": "2023-11-14T22:13:20+00:00",
+            }))
+            os.utime(source, (1_800_000_000, 1_800_000_000))
             coastal.write_metadata(
                 metadata_path,
                 source,

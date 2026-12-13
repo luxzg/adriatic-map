@@ -2,6 +2,27 @@
 
 All notable code, data, documentation, and workflow changes are recorded here.
 
+## 0.3.5 - 2026-12-13 17:57 CET
+
+- Build all three targets with Go 1.27.5, which includes standard library
+  security fixes. The minimum Go version for source builds remains 1.26.
+- Keep the server on this computer by accepting loopback addresses only.
+  Custom ports and automatic port selection still work. Add request and
+  response timeouts and revalidate local data and assets after upgrades.
+- Keep the zoom controls clear of the navigation notice on small screens.
+  All five coastal zones and their calculation method are unchanged.
+- Protect downloads and GIS publication from collisions and interruptions,
+  record retrieval times independently of file timestamps, and restrict the
+  validation command to read-only checks of supported distances.
+- Harden Windows output checks and GitHub release verification. Add scanner,
+  release and recovery tests and update development-only Playwright to 1.66.0.
+
+## Maintenance - 2026-12-13 16:44 CET
+
+- Prefer the govulncheck build matching the selected Go SDK. Add a bounded
+  `binaries` scan mode, separate reports and regression tests. Record the
+  0.3.4 findings in `docs/MAINTENANCE.md`. Application and release files unchanged.
+
 ## Documentation - 2026-12-05 16:53 CET
 
 - Replace the README's v1 heading with Features. Document the public clone and

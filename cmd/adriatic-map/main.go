@@ -19,10 +19,35 @@ import (
 	"github.com/luxzg/adriatic-map/internal/server"
 )
 
-const version = "0.3.4"
+const version = "0.3.5"
+
+func loopbackAddress(address string) (string, error) {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return "", err
+	}
+	if host == "localhost" {
+		host = "127.0.0.1"
+	}
+	ip := net.ParseIP(host)
+	if !ip.IsLoopback() {
+		return "", errors.New("use a loopback address such as 127.0.0.1:0 or [::1]:8080")
+	}
+	return net.JoinHostPort(ip.String(), port), nil
+}
+
+func newHTTPServer() *http.Server {
+	return &http.Server{
+		Handler:           server.New(server.Config{Version: version}),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+}
 
 func main() {
-	listenAddress := flag.String("listen", "127.0.0.1:8080", "HTTP listen address")
+	listenAddress := flag.String("listen", "127.0.0.1:8080", "loopback HTTP address and port (0 selects a free port)")
 	open := flag.Bool("open", true, "open the map in the default browser")
 	showVersion := flag.Bool("version", false, "print the application version and exit")
 	flag.Parse()
@@ -33,16 +58,16 @@ func main() {
 	}
 
 	log.SetFlags(0)
-	listener, err := net.Listen("tcp", *listenAddress)
+	address, err := loopbackAddress(*listenAddress)
+	if err != nil {
+		log.Fatalf("invalid -listen address: %v", err)
+	}
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		log.Fatalf("cannot listen on %s: %v", *listenAddress, err)
 	}
 
-	httpServer := &http.Server{
-		Handler:           server.New(server.Config{Version: version}),
-		ReadHeaderTimeout: 5 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
+	httpServer := newHTTPServer()
 	url := "http://" + listener.Addr().String() + "/"
 	log.Printf("Adriatic Map %s is available at %s", version, url)
 

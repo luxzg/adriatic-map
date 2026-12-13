@@ -164,7 +164,7 @@ POSIX syntax checks; Go formatting is checked without modifying files. Browser
 tests use `./scripts/browser-deps.sh install` and
 `./scripts/browser-deps.sh chromium`. The release script cross-builds Linux amd64,
 Linux arm64, and Windows amd64 into ignored `dist/` and writes `SHA256SUMS`.
-The server binds only to loopback by default and
+The server requires a loopback address and
 opens the system browser; use `-open=false` in automated or headless environments.
 
 The data-generation helper separates each band with one blank line, identifies the
@@ -208,8 +208,8 @@ Shapely, pyproj, a database, or a Python virtual environment. Python 3 and **GDA
 both the standard tests and generation. `Geometry.GeodesicLength()` was introduced
 in [GDAL 3.10](https://gdal.org/en/stable/api/vector_c_api.html).
 
-The generation/publication coordinator uses POSIX file locking and same-filesystem
-directory renames; its supported maintainer workflow is Linux. This does not change
+GIS publication uses POSIX file locking and requires Linux libc and filesystem
+support for `renameat2(RENAME_NOREPLACE)`. This does not change
 the standalone application's Linux/Windows targets.
 
 On Debian/Ubuntu releases whose repositories provide GDAL 3.10+, install missing
@@ -272,8 +272,9 @@ For the corrections introduced in 0.2.2, manually check:
 4. Inspect 39.03 N, 19.9 E in the 20 NM zone: it should report more than 12 NM and
    within 20 NM. Review the southern extent as well as the usual Dalmatia view.
 
-Use a hard refresh or a new free port after replacing a running binary to avoid
-reusing the previous version's cached data. The automated application-handler tests
+Reload open tabs after replacing a running binary. Since 0.3.5, local assets
+revalidate and data fetches explicitly bypass earlier freshness lifetimes.
+The automated application-handler tests
 use a mock DOM/Leaflet environment. Version 0.3.1 additionally provides actual
 Chromium source-run and release tests with synthetic tiles and screenshots;
 see `docs/MAINTENANCE.md` for scope and remaining manual checks.
@@ -307,6 +308,7 @@ and publishing. Run each step separately from the project root:
 ```bash
 ./scripts/build-release.sh
 ./scripts/github-release.sh check
+./scripts/security-check.sh binaries
 git push origin main
 ./scripts/github-release.sh publish
 ./scripts/github-release.sh verify
@@ -316,7 +318,8 @@ The GitHub CLI helper requires authenticated access to the configured public
 repository and uses the application version for the tag. `check` is local and
 read-only. `publish` verifies that the built commit is on remote `main`, creates
 the tag at that commit, and uploads the three executables and checksum manifest.
-It refuses to move an existing tag. `verify` compares the tag commit and the
+It checks for the exact lightweight tag and refuses to move an existing tag.
+An annotated or conflicting tag requires manual review. `verify` compares the tag commit and the
 published asset digests with the local files. A bare helper invocation prints
 usage and is the stable approval entry point.
 

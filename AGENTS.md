@@ -151,6 +151,7 @@ Current application commands:
 - Build and smoke-test the embedded application: `./scripts/smoke-test.sh`
 - Review upstream tool versions (online): `./scripts/tooling-report.sh`
 - Scan Go targets and all npm dependencies (online): `./scripts/security-check.sh`
+- Scan existing release binaries separately (online): `./scripts/security-check.sh binaries`
 - Test real source-run/release browsers with synthetic tiles: `./scripts/test-browser.sh`
 - Opt-in public-provider browser check: `./scripts/test-browser.sh --live`
 - Reproduce development-only browser dependencies: `./scripts/browser-deps.sh install`
@@ -177,7 +178,8 @@ Current application commands:
   `python3 tools/build_coastal_buffer.py` because package imports may then fail.
 - The server's `127.0.0.1:8080` address is only a default. Never assume a particular
   test port is free; pass any valid loopback port through `-listen`, or use port `0`
-  and read the selected port from the startup message.
+  and read the selected port from the startup message. Keep the listener loopback-only.
+  Revalidate local assets across upgrades without changing online tile caching.
 - Keep generated caches under the ignored project-local cache directories established
   by the helpers. Do not construct one-off cache/environment commands unless debugging.
   The documented normal-user govulncheck installation and reusable Playwright Chromium
@@ -199,6 +201,9 @@ Current application commands:
   tools/OS libraries. Keep Go's minimum language version independent of compiler patches.
 - Keep failed/offline vulnerability scans distinct from clean results and uncalled
   advisories distinct from reachable findings. Include npm development dependencies.
+  Check the scanner path reported by the helper. After SDK updates, run binary
+  mode before replacing old artifacts and again on release candidates. Binary
+  symbol matches alone do not establish reachability.
 - Browser tests must own isolated synthetic contexts and free-port server process
   groups. No user services/profiles or private state. Keep artifacts ignored and
   live tile checks explicitly opt-in. Do not weaken CSP for test convenience.
@@ -219,6 +224,8 @@ Current application commands:
 - Preserve the closed-ring/repeated-endpoint containment regression: a zero-length
   closing segment must not classify unrelated points as polygon-boundary points.
 - Generation stages all five bands, catalog, notices, and metadata before publication.
+  Preserve the ignored download record with its archive. Linux GIS writes require
+  atomic no-replace renames. Keep the standalone validation helper read-only.
   Preserve `data/work/generation-pending` and completed prior datasets; never delete
   or restore them automatically. Follow the explicit recovery procedure in `docs/DATA.md`.
   Do not overlap generation/publication with builds, source-run, validators, or Git

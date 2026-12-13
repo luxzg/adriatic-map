@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtemp, mkdir, copyFile, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, copyFile, writeFile, rm, readFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -75,6 +75,62 @@ for (const scenario of ["success", "scanner-offline", "npm-advisory"]) {
     }
   });
 }
+
+test("binary scans prefer the SDK-matched scanner, honor overrides and bound their inputs", async () => {
+  const root = await mkdtemp(join(tmpdir(), "adriatic-binary-test-"));
+  try {
+    const sdk = join(root, "sdk");
+    const bin = join(sdk, "go1.27.5/bin");
+    const matched = join(sdk, "go-tools/go1.27.5");
+    const legacy = join(sdk, "govulncheck/bin");
+    for (const dir of [bin, matched, legacy, join(root, "scripts"), join(root, "dist")]) {
+      await mkdir(dir, { recursive: true });
+    }
+    for (const script of ["security-check.sh", "select-sdk.sh"]) {
+      await copyFile(`scripts/${script}`, join(root, "scripts", script));
+    }
+    await copyFile("go.mod", join(root, "go.mod"));
+    const executable = { mode: 0o700 };
+    await writeFile(join(bin, "go"), "#!/bin/sh\necho go1.27.5\n", executable);
+    await writeFile(join(bin, "gofmt"), "#!/bin/sh\n", executable);
+    const scanner = join(matched, "govulncheck");
+    const fallback = join(legacy, "govulncheck");
+    await writeFile(scanner, `#!/bin/sh
+echo "matched $*"
+if [ "$4" = dist/adriatic-map-linux-amd64 ]; then exit 3; fi
+`, executable);
+    await writeFile(fallback, '#!/bin/sh\necho "legacy $*"\n', executable);
+    const files = ["adriatic-map-linux-amd64", "adriatic-map-linux-arm64", "adriatic-map-windows-amd64.exe"];
+    for (const file of files) await writeFile(join(root, "dist", file), "fixture");
+    const run = (args, override = "") => spawnSync("sh", ["scripts/security-check.sh", ...args], {
+      cwd: root, encoding: "utf8", timeout: 10000,
+      env: { ...process.env, HOME: root, ADRIATIC_GO_SDK_ROOT: sdk, GOVULNCHECK: override },
+    });
+    const result = run(["binaries"]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /exited 3/);
+    for (const file of files) {
+      assert.ok(result.stdout.includes(`matched -mode=binary -show verbose dist/${file}`));
+    }
+    assert.equal(run(["binaries", "extra"]).status, 2);
+    assert.equal(run(["unknown"]).status, 2);
+    const overridden = run(["binaries"], fallback);
+    assert.equal(overridden.status, 0, overridden.stderr);
+    assert.match(overridden.stdout, /legacy -mode=binary/);
+    await rm(scanner);
+    assert.equal(run(["binaries"]).status, 0);
+    await rm(join(root, "dist", files[0]));
+    await symlink(files[2], join(root, "dist", files[0]));
+    await rm(join(root, "dist", files[1]));
+    const incomplete = run(["binaries"]);
+    assert.equal(incomplete.status, 1);
+    assert.equal(incomplete.stderr.match(/Missing or linked binary/g)?.length, 2);
+    assert.doesNotMatch(incomplete.stdout, /legacy -mode=binary .*linux/);
+    assert.match(incomplete.stdout, /legacy -mode=binary .*windows/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("vendored Leaflet matches official stable release SHA-256 hashes", async () => {
   // https://leafletjs.com/download.html, checked 2026-09-12; not an advisory scan.

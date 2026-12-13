@@ -41,7 +41,7 @@ save `SHA256SUMS` in the same folder and run `sha256sum --ignore-missing -c SHA2
 On Windows, run `Get-FileHash -Algorithm SHA256 .\adriatic-map-windows-amd64.exe`
 and compare the result with the Windows entry in `SHA256SUMS`.
 
-Release **0.3.4** was built with Go 1.27.4. Linux x64 passed automated runtime
+Release **0.3.5** uses Go 1.27.5. Linux x64 passed automated runtime
 and browser tests. Native runtime checks are pending for the Linux ARM64 and
 Windows x64 cross-builds.
 
@@ -99,7 +99,9 @@ both source workflows work with Go and the files from the clone.
 
 Both the source launcher and the executable default to <http://127.0.0.1:8080/>.
 If that port is in use, pass `-listen 127.0.0.1:0` and open the printed URL.
-Use `-open=false` to skip automatic browser launch.
+The server accepts only loopback addresses, including `localhost` and `[::1]`.
+Use `-open=false` to skip automatic browser launch. After upgrading, restart
+the executable and reload any open map tabs.
 
 ## Build binaries
 
@@ -128,8 +130,8 @@ packaging uses the Linux helper to build the full set.
 
 From the cloned repository root on Linux, use Go 1.26 or newer, Node.js 22 or newer
 with npm, ShellCheck, and Python 3 with matching GDAL 3.10+ bindings and GEOS.
-Release 0.3.4 was validated with Go 1.27.4, Node.js 26.14.0, and the locked
-Playwright 1.65.2 test runner. The shell helpers look for compatible
+Release 0.3.5 was validated with Go 1.27.5, Node.js 26.14.0, and the locked
+Playwright 1.66.0 test runner. The shell helpers look for compatible
 [shared SDKs](docs/MAINTENANCE.md#shared-sdk-selection) and fall back to `PATH`.
 
 ```bash
@@ -151,7 +153,7 @@ covers publishing releases and validating a running instance.
 
 The checked-in overlays are ready to build and run. On Linux, regenerating
 them requires Python 3, GDAL 3.10+ with matching Python bindings and GEOS,
-`curl`, and space for the roughly 925 MB source archive plus staging.
+`curl`, Linux `renameat2` support and space for the roughly 925 MB source archive plus staging.
 From the cloned repository root:
 
 ```bash
@@ -163,8 +165,9 @@ From the cloned repository root:
 Replace `SOURCE LAST-MODIFIED TIMESTAMP` with the timestamp of the archive
 you are using. The download helper keeps an existing archive at
 `data/raw/land-polygons-split-4326.zip`. For a retained archive, use its recorded
-provenance. For a new download, record the publisher's timestamp and the printed
-SHA-256. The upstream download changes over time. See the
+provenance. For a new download, record the publisher's timestamp and retain the
+generated `.zip.download.json` retrieval record with the ZIP. The upstream
+download changes over time. See the
 [raw-data guide](data/raw/README.md) and [processing method](docs/DATA.md).
 
 Generation prints progress and elapsed time, validates all five bands before

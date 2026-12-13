@@ -5,6 +5,14 @@ a status record, not a duplicate of the chronological changelog.
 
 ## Completed
 
+### 2026-12-13 — Maintenance and 0.3.5 release preparation
+
+- Added SDK-matched scanner selection and separate checks for existing binaries.
+- Adopted Go 1.27.5, tightened local serving and cache behavior, improved mobile
+  control spacing, and updated the test runner. Added GIS download, publication,
+  PowerShell and GitHub release safeguards and regressions.
+- See `docs/MAINTENANCE.md` for the previous 0.3.4 findings and validation scope.
+
 ### 2026-12-05 — Toolchain update and 0.3.4 release preparation
 
 - Validated Go 1.27.4 and Node.js 26.14.0 from the shared SDKs, the pinned

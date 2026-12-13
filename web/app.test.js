@@ -72,7 +72,8 @@ async function application(failedDistances = []) {
       circleMarker: (_, options) => layer({ kind: "marker", options }),
     },
     AdriaticMapTools: mapTools,
-    fetch: async (url) => {
+    fetch: async (url, options) => {
+      assert.equal(options?.cache, "no-cache");
       requests.push(url);
       if (url === "/data/overlays.json") {
         return { ok: true, json: async () => ({ default_nautical_miles: 6, overlays: configurations }) };

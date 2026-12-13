@@ -26,7 +26,8 @@ repository=luxzg/adriatic-map
 [ "$(git remote get-url --push origin)" = "git@github.com:$repository.git" ] ||
     fail 'Unexpected origin push URL.'
 [ "$(git branch --show-current)" = main ] || fail 'Run this helper from main.'
-[ -z "$(git status --porcelain)" ] || fail 'Commit the reviewed source and build from a clean tree.'
+state=$(git status --porcelain)
+[ -z "$state" ] || fail 'Commit the reviewed source and build from a clean tree.'
 revision=$(git rev-parse HEAD)
 version=$(sed -n 's/^const version = "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)"$/\1/p' cmd/adriatic-map/main.go)
 [ -n "$version" ] || fail 'Could not resolve a stable version from application source.'
@@ -45,12 +46,13 @@ check_binary() {
     metadata=$(go version -m "$dist/$file")
     printf '%s\n' "$metadata" | awk -v rev="$revision" -v os="$os" -v arch="$arch" -v sdk="$compiler" '
         NR == 1 && $NF == sdk { toolchain = 1 }
+        $1 == "path" && $2 == "github.com/luxzg/adriatic-map/cmd/adriatic-map" { app = 1 }
         $1 == "build" && $2 == ("vcs.revision=" rev) { commit = 1 }
         $1 == "build" && $2 == "vcs.modified=false" { clean = 1 }
         $1 == "build" && $2 == ("GOOS=" os) { target_os = 1 }
         $1 == "build" && $2 == ("GOARCH=" arch) { target_arch = 1 }
         $1 == "build" && $2 == "CGO_ENABLED=0" { standalone = 1 }
-        END { exit !(toolchain && commit && clean && target_os && target_arch && standalone) }
+        END { exit !(app && toolchain && commit && clean && target_os && target_arch && standalone) }
     ' || fail "Rebuild $file with $compiler from clean commit $revision for $os/$arch."
 }
 linux_x64=adriatic-map-linux-amd64
@@ -93,18 +95,18 @@ tiles use an internet connection.
 Use SHA256SUMS to verify the downloads. The source archives below contain the
 corresponding source, build scripts, license, and third-party notices for this tag.
 EOF
-    tagged=$(gh api "repos/$repository/commits/$tag" --jq .sha 2>/dev/null) || tagged=
-    if [ -z "$tagged" ]; then
+    existing=$(gh api "repos/$repository/git/matching-refs/tags/$tag" --jq ".[].ref | select(. == \"refs/tags/$tag\")")
+    if [ -z "$existing" ]; then
         # GitHub refuses an existing ref. Never force or move a release tag.
         gh api --method POST "repos/$repository/git/refs" -f "ref=refs/tags/$tag" -f "sha=$revision" --silent
-        tagged=$(gh api "repos/$repository/commits/$tag" --jq .sha)
     fi
+    tagged=$(gh api "repos/$repository/git/ref/tags/$tag" --jq .object.sha)
     [ "$tagged" = "$revision" ] || fail "Tag $tag already points to a different commit."
     gh release create "$tag" "$dist/$linux_x64" "$dist/$linux_arm64" "$dist/$windows_x64" "$dist/SHA256SUMS" \
         --repo "$repository" --verify-tag --title "Adriatic Map $version" --notes-file "$notes"
 fi
 
-[ "$(gh api "repos/$repository/commits/$tag" --jq .sha)" = "$revision" ] || fail 'Published tag does not match the artifacts.'
+[ "$(gh api "repos/$repository/git/ref/tags/$tag" --jq .object.sha)" = "$revision" ] || fail 'Published tag does not match the artifacts.'
 expected=$(cd "$dist" && sha256sum "$linux_x64" "$linux_arm64" "$windows_x64" SHA256SUMS | sed 's/^/sha256:/' | LC_ALL=C sort)
 observed=$(gh api "repos/$repository/releases/tags/$tag" --jq '
     select(.draft == false and .prerelease == false) |

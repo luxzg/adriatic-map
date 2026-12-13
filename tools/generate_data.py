@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,7 +14,8 @@ import sys
 import time
 import uuid
 
-from tools.safe_files import atomic_json, checked_path, regular_file, require_space, sync_directory
+from tools.download_data import sha256_file as digest
+from tools.safe_files import atomic_json, checked_path, publish_new, regular_file, require_space, sync_directory
 
 DISTANCES = (1, 3, 6, 12, 20)
 STATIC_FILES = ("NOTICE.md", "assets.go")
@@ -46,14 +46,6 @@ EXPECTED_FILES = set(STATIC_FILES) | {"overlays.json"} | {
     name for distance in DISTANCES
     for name in (overlay_name(distance), metadata_name(distance))
 }
-
-
-def digest(path: Path) -> str:
-    checksum = hashlib.sha256()
-    with regular_file(path).open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            checksum.update(block)
-    return checksum.hexdigest()
 
 
 def snapshot(directory: Path) -> dict[str, str]:
@@ -99,7 +91,7 @@ def rename_directory(source: Path, destination: Path) -> None:
     checked_path(destination)
     if destination.exists():
         raise ValueError(f"refusing to overwrite directory: {destination}")
-    os.rename(source, destination)
+    publish_new(source, destination)
     sync_directory(source.parent)
     sync_directory(destination.parent)
 

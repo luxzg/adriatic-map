@@ -4,10 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
-import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +14,7 @@ import time
 import zipfile
 
 from tools.check_gis import require_gis
+from tools.download_data import SOURCE_URL, retrieval_time, sha256_file
 from tools.safe_files import atomic_json, preflight_outputs
 
 gdal, ogr, osr = require_gis()
@@ -32,10 +31,6 @@ BUFFER_QUADRANT_SEGMENTS = 24
 OUTPUT_PRECISION_DEGREES = 0.000001
 OUTPUT_BOUNDS = (11.4, 39.0, 20.7, 46.1)
 SOURCE_MARGIN_DEGREES = 1.0
-SOURCE_URL = (
-    "https://osmdata.openstreetmap.de/download/"
-    "land-polygons-split-4326.zip"
-)
 SOURCE_NAME = "OpenStreetMap coastline land polygons"
 METRIC_CRS_PROJ4 = (
     "+proj=aeqd +lat_0=43 +lon_0=16 +datum=WGS84 "
@@ -304,14 +299,6 @@ def validate_output(
         )
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def write_geojson(
     path: Path,
     geometry: ogr.Geometry,
@@ -357,19 +344,16 @@ def write_metadata(
     simplify_metres: float,
     statistics: BuildStatistics,
 ) -> None:
-    source_retrieved_at = datetime.fromtimestamp(
-        source_path.stat().st_mtime,
-        timezone.utc,
-    ).isoformat(timespec="seconds")
+    checksum = sha256_file(source_path)
     metadata = {
         "generated": True,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_name": SOURCE_NAME,
         "source_url": source_url,
         "source_date": source_date,
-        "source_retrieved_at": source_retrieved_at,
+        "source_retrieved_at": retrieval_time(source_path, checksum),
         "source_archive_bytes": source_path.stat().st_size,
-        "source_sha256": sha256_file(source_path),
+        "source_sha256": checksum,
         "source_license": "ODbL-1.0",
         "attribution": "© OpenStreetMap contributors",
         "buffer_nautical_miles": buffer_nautical_miles,

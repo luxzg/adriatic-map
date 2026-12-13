@@ -4,7 +4,7 @@ Only active work belongs here.
 
 ## Periodic maintenance
 
-- Revisit the toolchain and dependency scan around 2027-01-05. See the latest
+- Revisit the toolchain and dependency scan around 2027-01-13. See the latest
   dated evidence and coverage limits in `docs/MAINTENANCE.md`.
 - Revisit shared Playwright if it gains a reproducible `@playwright/test` runner.
   Until then use the pinned project runner and shared browser cache.
@@ -25,7 +25,7 @@ symbol appearance, physical touch devices, and native Windows remain distinct.
   rendered-browser review.
 - User-check the 0.3.0 default-enabled Seamarks layer, toggle, attribution, mobile
   layout, and offline/error behavior using `PROJECT_SETUP.md`.
-- Replace any separately running older instance with 0.3.4 and verify `/healthz`; the
+- Replace any separately running older instance with 0.3.5 and verify `/healthz`; the
   user's 2026-09-12 confirmation that the previous build works remains recorded.
 - Run and visually inspect the Windows x64 and Linux ARM64 builds on native systems.
   The user authorized tagged distribution of these cross-built targets with native

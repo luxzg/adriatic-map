@@ -81,8 +81,9 @@ The native Windows PowerShell helper uses Go on `PATH`; check that version
 before building there. The Go module minimum remains 1.26.
 
 Build output reports the Go toolchain and each binary's embedded build metadata.
-The scanner helper prefers the shared SDK scanner under
-`$HOME/sdk/govulncheck/bin/govulncheck` after any explicit `GOVULNCHECK` override.
+The scanner helper honors an explicit `GOVULNCHECK` first. Otherwise it looks under
+the selected SDK root (default `$HOME/sdk`) for `go-tools/<go env GOVERSION>/govulncheck`,
+for example `go-tools/go1.27.5/govulncheck`. It prints the selected scanner path.
 For a compiler update, rebuild all three targets and verify the running version
 after any separately authorized deployment.
 
@@ -118,7 +119,8 @@ go install golang.org/x/vuln/cmd/govulncheck@latest
 
 This downloads the scanner/build dependencies through Go's module services,
 without adding a runtime dependency to this project's `go.mod`. The helper finds
-the scanner in the shared SDK location, on PATH, or at `$HOME/go/bin/govulncheck`;
+the scanner as described above, then falls back to
+`$HOME/sdk/govulncheck/bin/govulncheck`, PATH, or `$HOME/go/bin/govulncheck`;
 `GOVULNCHECK` can specify
 another executable for custom GOBIN/GOPATH setups. The underlying basic command
 is `govulncheck ./...`. [Official tutorial](https://go.dev/doc/tutorial/govulncheck).
@@ -141,7 +143,10 @@ Run separately; browser/smoke helpers build isolated test binaries, not `dist/`:
 
 - `test.sh`: deterministic POSIX syntax/ShellCheck, Go formatting/tests/vet, GIS
   tests and available raw-source validation, JavaScript geometry/handlers, lockfile
-  consistency, Leaflet integrity, and synthetic security-gate failures. Missing raw
+  consistency, Leaflet integrity, and synthetic security and release checks.
+  Release tests use fake Git, Go and GitHub CLI programs. A separate path test
+  runs the Windows builder with a fake compiler on Linux when the shared
+  `$HOME/dev/powershell-tools/pwsh` exists and reports a skip otherwise. Missing raw
   data is an explicit skip, never an implicit download. Missing Node is also an
   explicit skip; it does not constitute full validation.
 - The standard suite also runs synthetic generation-publication and test-helper
@@ -169,6 +174,14 @@ Run separately; browser/smoke helpers build isolated test binaries, not `dist/`:
   outputs are ignored under `.build/security/`; record dated conclusions below.
   Database contents and detection coverage change.
   [npm audit reference](https://docs.npmjs.com/cli/v10/commands/npm-audit/).
+- `./scripts/security-check.sh binaries` checks the three existing release files
+  under `dist/` before replacement or publication. It reads their embedded Go
+  versions and scans each with `govulncheck -mode=binary` without executing or
+  rebuilding the applications. Missing or symlinked inputs fail the check.
+  Reports use separate `binary-*` names under ignored `.build/security/`.
+  Both modes use GNU `mv -T` on Linux to replace reports. Check the current
+  command output for incomplete scans. Binary symbol matches need manual review
+  because [binary analysis lacks call stacks](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck).
 - `smoke-test.sh`: rebuilds all release targets and checks the Linux x64 runtime
   version/health, embedded assets, and exact served overlay bytes. The builder
   prints checksums and `go version -m` compiler/build evidence for all binaries.
@@ -214,7 +227,7 @@ To use the rebuilt Linux release, stop your old instance with Ctrl+C and run:
 ```
 
 Open the printed URL and its `/healthz`; verify `status: ok` and the expected
-version (currently 0.3.4). A new port avoids previous immutable vendor caches.
+version (currently 0.3.5). Reload the tab to pick up the new embedded assets.
 For Windows, copy the rebuilt `.exe`, stop the old instance, start the new one,
 and follow the setup checklist. Only test-owned Linux instances are automatically
 started/stopped. Rebuilding does not replace a separate user-owned process.
@@ -245,6 +258,44 @@ Review CSP, provider attribution/terms, artifact privacy, and loopback exposure
 when changing integrations. Do not weaken CSP to silence a failed browser test.
 
 ## Dated review log
+
+### 2026-12-13 — Release 0.3.5 preparation
+
+- Used Go 1.27.5, Node 26.14.0, npm 11.21.3 and the SDK-matched govulncheck
+  v1.10.0. The official Go feed listed 1.27.5 and 1.26.12. Shared tool updates
+  remain user-managed. Node 26.15.0, npm 12.2.3 and govulncheck 1.11.0 were
+  available for separate review. Leaflet 1.9.4 matched the registry and
+  integrity checks. Reproduced Playwright 1.66.0 with npm ci and installed
+  Chromium 160.0.8195.19 (1259) while retaining other cached revisions.
+- Source scans on all three targets reported no advisories with database
+  timestamp 2026-12-11 21:51:05 UTC. The updated npm audit included dev
+  dependencies and reported zero vulnerabilities. Check the final clean
+  binaries separately before publication as specified in `PROJECT_SETUP.md`.
+- Two standard test runs received SIGTERM at different stages. A monitored
+  rerun completed in 110 seconds with no skips, including 35 GIS tests and
+  1,353 classifications with zero mismatches. Rechecked the retained ZIP
+  checksum. Download and interrupted publication tests used synthetic inputs.
+- Screenshot review found a partial zoom-out overlap at 320×568. Adjusted
+  spacing and checked the whole control against the notice. All 48 final
+  deterministic browser cases passed. Linux x64 smoke verified 0.3.5 health
+  and embedded overlays. Test servers stopped. Native Windows and ARM64
+  execution, live providers and separately running instances remain unverified.
+
+### 2026-12-13 — Source and existing 0.3.4 binaries
+
+- Go 1.27.5 and its matching govulncheck v1.10.0 build, database updated
+  2026-12-11 21:51:05 UTC. All three source targets reported no findings.
+  Node 26.14.0 and npm 11.21.3 reported zero npm advisories including dev.
+- All three local 0.3.4 binaries from `107fa61` contain Go 1.27.4. Each binary
+  scan exited 3 with symbol matches for [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052)
+  and [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038). The app serves embedded
+  files and encodes health data. Review found no reverse proxy or Go decoding
+  of client JSON. Four additional package-only results were GO-2026-7037,
+  GO-2026-7039, GO-2026-7049 and GO-2026-7051. Rebuild and rescan with
+  [Go 1.27.5](https://go.dev/doc/devel/release) or a later reviewed patch.
+- Standard suite passed, including scanner selection and error handling, Leaflet
+  integrity, and 1,353 source classifications with zero mismatches. No release
+  rebuild, deployment, browser suite, or live tile checks during this review.
 
 ### 2026-12-05 — Release 0.3.4 toolchain and dependency review
 

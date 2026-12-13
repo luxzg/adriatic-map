@@ -1,13 +1,16 @@
 """Publication regressions use only tiny, disposable synthetic project roots."""
 
 from contextlib import redirect_stderr, redirect_stdout
+import fcntl
 import io
 import json
 import multiprocessing
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import signal
+import subprocess
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -15,6 +18,7 @@ import zipfile
 from osgeo import ogr
 
 from tools import build_coastal_buffer as coastal
+from tools import download_data
 from tools import generate_data as generation
 from tools import safe_files
 
@@ -27,6 +31,11 @@ def killed_publisher(output, pending, work):
     with generation.publication_lock(work):
         with patch.object(generation, "rename_directory", side_effect=kill_after_rename):
             generation.publish(output, pending)
+
+
+def kill_after_journal_rename(pending, hashes):
+    with patch.object(safe_files, "sync_directory", side_effect=lambda _: os.kill(os.getpid(), signal.SIGKILL)):
+        safe_files.atomic_json(pending / "ready.json", hashes)
 
 
 class PublicationTests(unittest.TestCase):
@@ -225,6 +234,86 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "published dataset changed"):
             generation.publish(self.output, pending)
         self.assertEqual((self.output / "metadata.json").read_text(), "user edit")
+
+    def test_journal_has_one_link_even_if_killed_before_directory_sync(self):
+        pending = self.ready()
+        journal = pending / "ready.json"
+        hashes = json.loads(journal.read_text())
+        journal.unlink()
+        process = multiprocessing.get_context("fork").Process(
+            target=kill_after_journal_rename, args=(pending, hashes))
+        process.start()
+        try:
+            process.join(timeout=5)
+            self.assertEqual(process.exitcode, -signal.SIGKILL)
+            self.assertEqual(journal.stat().st_nlink, 1)
+            with redirect_stdout(self.messages):
+                generation.publish(self.output, pending)
+            self.assertEqual(generation.snapshot(self.output), self.after)
+        finally:
+            if process.is_alive():
+                process.kill()
+                process.join()
+            process.close()
+
+    def test_download_preserves_source_and_records_verified_retrieval(self):
+        raw = self.source.parent
+        self.source.unlink()
+        def fake_curl(command, check):
+            self.assertTrue(check)
+            self.assertIn("=https", command)
+            partial = Path(command[command.index("--output") + 1])
+            self.assertEqual(partial.parent.parent, raw)
+            with zipfile.ZipFile(partial, "w") as archive:
+                archive.writestr("land_polygons.shp", "fixture")
+        with patch.object(download_data.subprocess, "run", side_effect=fake_curl) as curl, redirect_stdout(self.messages):
+            download_data.download(raw)
+            checksum = generation.digest(self.source)
+            timestamp = download_data.retrieval_time(self.source, checksum)
+            self.assertTrue(timestamp)
+            os.utime(self.source, (1, 1))
+            download_data.download(raw)
+            curl.assert_called_once()
+            self.assertEqual(download_data.retrieval_time(self.source, checksum), timestamp)
+            self.source.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                download_data.download(raw)
+
+    def test_download_rejects_alias_lock_bad_archive_and_racing_destination(self):
+        raw = self.source.parent
+        self.assertIsNone(download_data.retrieval_time(self.source, generation.digest(self.source)))
+        self.source.unlink()
+        self.source.symlink_to(raw / "missing")
+        with patch.object(download_data.subprocess, "run") as curl:
+            with self.assertRaisesRegex(ValueError, "symlinks"):
+                download_data.download(raw)
+            self.source.unlink()
+            descriptor = os.open(raw, os.O_RDONLY)
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX)
+                with self.assertRaises(BlockingIOError):
+                    download_data.download(raw)
+            finally:
+                os.close(descriptor)
+            curl.assert_not_called()
+            curl.side_effect = lambda cmd, check: Path(cmd[-2]).write_bytes(b"bad")
+            with self.assertRaises(zipfile.BadZipFile):
+                download_data.download(raw)
+        self.assertFalse(list(raw.iterdir()))
+        partial = raw / "partial"
+        partial.write_bytes(b"new")
+        self.source.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError):
+            safe_files.publish_new(partial, self.source)
+        self.assertEqual(self.source.read_bytes(), b"existing")
+
+    def test_validation_helper_rejects_argument_overrides(self):
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        helper = shutil.copy("./scripts/validate-data.sh", scripts)
+        for args in (["--update-metadata"], ["6", "--update-metadata"], ["1", "--source", "other"], ["2"]):
+            result = subprocess.run([helper, *args], cwd=self.root, capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 2)
 
     def test_symlinked_output_and_extra_files_are_rejected(self):
         target = self.output / "metadata.json"
